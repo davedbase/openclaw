@@ -115,10 +115,9 @@ Pending callbacks wait through parking; disposal cancels them.
 
 ## Generic primitives
 
-Generic timers, listeners, observers, media queries, detached roots and the
-translation lookup come from `@solid-primitives/*` (timer, event-listener,
-mutation-observer, resize-observer, intersection-observer, media, rootless,
-i18n). Upstream `create*` and `make*` helpers register cleanup on the current
+Generic timers, listeners, observers, media queries and detached roots come
+from `@solid-primitives/*` (timer, event-listener, mutation-observer,
+resize-observer, intersection-observer, media, rootless). Upstream `create*` and `make*` helpers register cleanup on the current
 owner, so call them in a component body or plain owner, never in `onSettled`,
 ref callbacks or effect apply. Their effect computations run during setup: read
 refs through signals, or wrap ref- and ancestry-based targets in
@@ -134,5 +133,8 @@ These internals stay because upstream lacks what their callers need:
   and `{ handleEvent }` listeners.
 - `layout-measurement.ts`, `element-ref.ts` and `scroll-state.ts` own measurement
   scheduling and scroll policy, not a generic primitive.
+- `i18n/lib/translate.ts` keeps its own lookup: it loads before Solid at
+  startup, and `@solid-primitives/i18n` imports `solid-js`, which would pull
+  the Solid runtime into the startup chunk (about 47 KiB gzip over budget).
 - `i18n.ts` projects the translation owner; a locale signal alone would miss
   lazy English catalog registration.

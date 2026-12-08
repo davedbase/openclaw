@@ -230,7 +230,6 @@ export function createUiBrowserVitestConfig(
         "@openclaw/uirouter",
         "@panzoom/panzoom",
         "@solid-primitives/event-listener",
-        "@solid-primitives/i18n",
         "@solid-primitives/intersection-observer",
         "@solid-primitives/media",
         "@solid-primitives/mutation-observer",
