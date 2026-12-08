@@ -80,10 +80,14 @@ function PluginContributionsContent(props: ContributionsProps, host: Contributio
       }
     }
   };
+  // A same-turn hide/show can leave every prop value unchanged, so presentations follow the
+  // lifetime itself rather than the properties that usually replace it.
+  const [lifetimeRevision, setLifetimeRevision] = createSignal(0);
   observeSolidBridgeProperties(host, ["sessionKey", "agentId", "presented"], () => {
     lifetime.abort();
     actionLifetimes.clear();
     lifetime = new AbortController();
+    setLifetimeRevision((revision) => revision + 1);
   });
   const source = createMemo(() =>
     projectSource(
@@ -204,7 +208,7 @@ function PluginContributionsContent(props: ContributionsProps, host: Contributio
   const actions = createMemo(() => {
     const runtime = source().read();
     // Target changes retire the invocation before this presentation is recomputed.
-    void [props.sessionKey, props.agentId, props.presented];
+    lifetimeRevision();
     return (
       runtime
         ?.registrations("actions")
