@@ -266,8 +266,10 @@ export function Menu(props: BranchProps): JSX.Element {
         ? "left-end"
         : "right-end"
       : undefined;
+  // Entries may build JSX; rendering and activation share one owned evaluation.
+  const items = createMemo(() => props.items, { lazy: true });
   const activate = (value: string) => {
-    const item = findItem(props.items, value);
+    const item = findItem(items(), value);
     if (!item || item.disabled || item.children) {
       return;
     }
@@ -615,7 +617,7 @@ export function Menu(props: BranchProps): JSX.Element {
     <>
       <MenuNavigationError binding={binding} />
       {props.children}
-      {renderEntries(() => props.items)}
+      {renderEntries(items)}
     </>
   );
   return (
