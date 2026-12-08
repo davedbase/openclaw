@@ -1101,8 +1101,8 @@
   overflow: hidden;
 }
 
-.sidebar-agent-menu > .sidebar-customize-menu__item,
-.sidebar-agent-menu > .oc-menu-heading {
+.sidebar-agent-menu .oc-menu__body > .sidebar-customize-menu__item,
+.sidebar-agent-menu .oc-menu__body > .oc-menu-heading {
   flex: none;
 }
 
