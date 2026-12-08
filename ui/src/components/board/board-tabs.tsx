@@ -1,8 +1,8 @@
-import { createMemo, createSignal, createUniqueId, Show } from "solid-js";
+import { createResizeObserver } from "@solid-primitives/resize-observer";
+import { createEffect, createMemo, createSignal, createUniqueId, Show } from "solid-js";
 import { registerBoardDocumentEnglish } from "../../i18n/locales/en-board-document.ts";
 import type { BoardTab } from "../../lib/board/types.ts";
 import { registerEnglishCatalog, t } from "../../lib/reactive/i18n.ts";
-import { createResizeObserver } from "../../lib/reactive/observers.ts";
 import { Menu } from "../solid/menu.tsx";
 import { Tabs } from "../solid/tabs.tsx";
 
@@ -41,35 +41,34 @@ export function BoardTabs(props: {
   const layoutKey = createMemo(() =>
     JSON.stringify([props.activeTabId, visible().map((tab) => tab.tabId)]),
   );
-  createResizeObserver(
-    () => {
-      layoutKey();
-      if (!showTabs()) {
-        return [];
-      }
-      const current = nodes();
-      if (!current) {
-        return [];
-      }
-      const selected = current.tab(props.activeTabId);
-      return selected ? [current.track, selected] : [current.track];
-    },
-    () => {
-      const current = nodes();
-      const selected = current?.tab(props.activeTabId);
-      if (!current || !selected) {
-        return;
-      }
-      const scroller = current.track;
-      const viewport = scroller.getBoundingClientRect();
-      const tab = selected.getBoundingClientRect();
-      if (tab.left < viewport.left) {
-        scroller.scrollLeft += tab.left - viewport.left;
-      } else if (tab.right > viewport.right) {
-        scroller.scrollLeft += tab.right - viewport.right;
-      }
-    },
-  );
+  const reveal = () => {
+    const current = nodes();
+    const selected = current?.tab(props.activeTabId);
+    if (!current || !selected) {
+      return;
+    }
+    const scroller = current.track;
+    const viewport = scroller.getBoundingClientRect();
+    const tab = selected.getBoundingClientRect();
+    if (tab.left < viewport.left) {
+      scroller.scrollLeft += tab.left - viewport.left;
+    } else if (tab.right > viewport.right) {
+      scroller.scrollLeft += tab.right - viewport.right;
+    }
+  };
+  createResizeObserver(() => {
+    if (!showTabs()) {
+      return [];
+    }
+    const current = nodes();
+    if (!current) {
+      return [];
+    }
+    const selected = current.tab(props.activeTabId);
+    return selected ? [current.track, selected] : [current.track];
+  }, reveal);
+  // Upstream drops same-size deliveries; a tab change still needs to reveal the selection.
+  createEffect(layoutKey, () => reveal());
   return (
     <Show when={showTabs()}>
       <nav class="board-tabs" aria-label={t("board.tabsLabel")}>

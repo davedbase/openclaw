@@ -180,27 +180,20 @@ export function observeIntersection(
   return () => releaseObservers(releases);
 }
 
-function mountedTargets(targets: () => ObserverTargets) {
+/**
+ * Effect compute runs during setup, before refs attach. Wrap observer targets that read
+ * plain refs or DOM ancestry so the first read happens after the owner settles.
+ */
+export function createSettledTargets<T extends Element>(
+  targets: () => readonly (T | null | undefined)[],
+): () => T[] {
   const [mounted, setMounted] = createSignal(false);
   onSettled(() => {
     setMounted(true);
   });
-  // Effect compute runs during setup too; refs are only safe after settlement.
-  return createMemo(() => (mounted() ? targets() : []));
-}
-
-/** Observe after refs attach; replacement and owner disposal disconnect the old observer. */
-export function createResizeObserver(
-  targets: () => ObserverTargets,
-  callback: ResizeObserverCallback,
-  options?: ResizeObserverOptions,
-) {
-  createEffect(mountedTargets(targets), (current) => {
-    if (current.length === 0) {
-      return undefined;
-    }
-    return observeResize(current, callback, options);
-  });
+  return createMemo(() =>
+    mounted() ? targets().filter((target): target is T => Boolean(target)) : [],
+  );
 }
 
 /** Intersection policy stays with the caller; this primitive owns only observation lifetime. */
@@ -209,7 +202,7 @@ export function createIntersectionObserver(
   callback: IntersectionObserverCallback,
   options?: IntersectionObserverInit,
 ) {
-  createEffect(mountedTargets(targets), (current) => {
+  createEffect(createSettledTargets(targets), (current) => {
     if (current.length === 0) {
       return undefined;
     }

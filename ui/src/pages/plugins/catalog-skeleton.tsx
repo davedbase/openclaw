@@ -1,8 +1,9 @@
 import { createEventListener } from "@solid-primitives/event-listener";
+import { createResizeObserver } from "@solid-primitives/resize-observer";
 import type { JSX } from "@solidjs/web";
 import { createSignal, onSettled, Repeat } from "solid-js";
 import { t } from "../../lib/reactive/i18n.ts";
-import { createResizeObserver } from "../../lib/reactive/observers.ts";
+import { createSettledTargets } from "../../lib/reactive/observers.ts";
 import "./custom-elements.ts";
 
 export function CatalogSkeletonCards(props: { count: number }): JSX.Element {
@@ -70,7 +71,10 @@ export function PluginCatalogSkeleton(props: { label?: string }): JSX.Element {
     cancelAnimationFrame(frame);
     frame = requestAnimationFrame(measure);
   };
-  createResizeObserver(() => [host.closest(".plugin-catalog-results") ?? host], scheduleMeasure);
+  createResizeObserver(
+    createSettledTargets(() => [host.closest(".plugin-catalog-results") ?? host]),
+    () => scheduleMeasure(),
+  );
   createEventListener(() => window, "resize", scheduleMeasure);
   onSettled(() => {
     scheduleMeasure();
@@ -78,9 +82,7 @@ export function PluginCatalogSkeleton(props: { label?: string }): JSX.Element {
   });
   return (
     <openclaw-plugin-catalog-skeleton
-      ref={(element) => {
-        host = element;
-      }}
+      ref={(element) => (host = element)}
       style={{ display: "contents" }}
     >
       {renderCatalogGridSkeleton({

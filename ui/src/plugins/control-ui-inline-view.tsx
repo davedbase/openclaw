@@ -1,8 +1,9 @@
+import { createResizeObserver } from "@solid-primitives/resize-observer";
 import { createMemo, createSignal, lazy, Show, useContext } from "solid-js";
 import type { PluginInlineViewBlock } from "../../../src/shared/plugin-inline-view.js";
 import { useOptionalApplication } from "../lib/reactive/context.ts";
 import { t } from "../lib/reactive/i18n.ts";
-import { createIntersectionObserver, createResizeObserver } from "../lib/reactive/observers.ts";
+import { createIntersectionObserver } from "../lib/reactive/observers.ts";
 import { sharedPluginsProjection } from "../lib/reactive/shared-application-projections.ts";
 import { ContentPresentation } from "../lib/solid/presentation.ts";
 import { CustomPluginUiDisabled } from "./control-ui-disabled.solid.tsx";
@@ -34,21 +35,21 @@ export function PluginInlineView(props: {
   const contentPresented = useContext(ContentPresentation);
   // Retained rows can hide and resume without changing their prepared props.
   const active = () => near() && props.presented !== false && contentPresented();
-  let root!: HTMLDivElement;
+  const [root, setRoot] = createSignal<HTMLDivElement>();
   createIntersectionObserver(
-    () => [root],
+    () => {
+      const element = root();
+      return element ? [element] : [];
+    },
     // Scrolling can queue offscreen and onscreen entries in one native delivery.
     (entries) => setNear(entries.at(-1)?.isIntersecting === true),
     { rootMargin: "400px 0px" },
   );
-  createResizeObserver(
-    () => [root],
-    ([entry]) => {
-      if (active() && entry && entry.contentRect.height > 0) {
-        setHeight(entry.contentRect.height);
-      }
-    },
-  );
+  createResizeObserver(root, (rect) => {
+    if (active() && rect.height > 0) {
+      setHeight(rect.height);
+    }
+  });
   const nativeTemplate = () =>
     props.block.pluginId === "openclaw" &&
     props.block.viewId === "template-review" &&
@@ -80,9 +81,7 @@ export function PluginInlineView(props: {
       role="group"
       aria-label={props.block.summary}
       data-plugin-inline-view={props.block.toolCallId}
-      ref={(element) => {
-        root = element;
-      }}
+      ref={setRoot}
       style={{ "min-height": active() ? undefined : height() + "px" }}
     >
       <Show when={active()}>

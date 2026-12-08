@@ -1,3 +1,4 @@
+import { createResizeObserver } from "@solid-primitives/resize-observer";
 import { Portal } from "@solidjs/web";
 import {
   Show,
@@ -15,7 +16,7 @@ import type { PresentationValue } from "../../../lib/presentation.ts";
 import { elementRef } from "../../../lib/reactive/element-ref.ts";
 import { registerEnglishCatalog, t } from "../../../lib/reactive/i18n.ts";
 import { listen } from "../../../lib/reactive/listener.ts";
-import { createResizeObserver } from "../../../lib/reactive/observers.ts";
+import { createSettledTargets } from "../../../lib/reactive/observers.ts";
 import { createDocumentVisibility } from "../../../lib/reactive/platform.ts";
 import type { MobileDetailsBindings } from "../chat-details-mobile-host-content.tsx";
 import { resolveDetailsSession } from "../chat-details-snapshot.ts";
@@ -495,12 +496,22 @@ export function ChatDetails(props: ChatDetailsViewProps) {
     position(layout, entries, sideTransition);
   };
   // Parent snapshots may change while these native observation targets stay the same.
-  const resizeTargets = createMemo(() => chatDetailsResizeTargets(props.elements), {
-    lazy: true,
-    equals: (before, after) =>
-      before.length === after.length && before.every((element, index) => element === after[index]),
+  // The composer input resolves through a plain getter after refs attach.
+  const resizeTargets = createSettledTargets(() => chatDetailsResizeTargets(props.elements));
+  // Upstream delivers per entry; reposition once per native batch.
+  let pendingEntries: ResizeObserverEntry[] | undefined;
+  createResizeObserver(resizeTargets, (_rect, _target, entry) => {
+    if (pendingEntries) {
+      pendingEntries.push(entry);
+      return;
+    }
+    pendingEntries = [entry];
+    queueMicrotask(() => {
+      const entries = pendingEntries!;
+      pendingEntries = undefined;
+      reposition(entries);
+    });
   });
-  createResizeObserver(resizeTargets, (entries) => reposition(entries));
   onSettled(() => {
     props.setRef({ open: openFrom, close: () => close(true) });
     const pane = layoutElements()?.pane;

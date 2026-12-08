@@ -1,3 +1,4 @@
+import { createResizeObserver } from "@solid-primitives/resize-observer";
 import type { JSX } from "@solidjs/web";
 import { createSignal, For, onSettled, Show } from "solid-js";
 import { Icon } from "../../../components/solid/icon.tsx";
@@ -5,7 +6,6 @@ import { PanelEmptyState } from "../../../components/solid/panel-empty-state.tsx
 import { PanelLoadingSkeleton } from "../../../components/solid/panel-loading-skeleton.tsx";
 import { registerChatSessionOptionalEnglish } from "../../../i18n/locales/en-chat-session-optional.ts";
 import { registerEnglishCatalog, t } from "../../../lib/reactive/i18n.ts";
-import { createResizeObserver } from "../../../lib/reactive/observers.ts";
 import { createScrollStateRef } from "../../../lib/reactive/scroll-state.ts";
 import { createSessionDiffChrome } from "./session-diff-chrome.tsx";
 import { createSessionDiffFileView } from "./session-diff-file-view.tsx";
@@ -155,10 +155,10 @@ export function createSessionDiffPanelFrame(
           props.active !== false &&
           body.value.result.unavailableReason !== "not_git" &&
           body.value.result.unavailableReason !== "unknown_session"
-          ? [element]
-          : [];
+          ? element
+          : undefined;
       },
-      ([entry]) => setWide((entry?.contentRect.width ?? 0) >= 860),
+      (rect) => setWide(rect.width >= 860),
     );
     const result = () => body.value.result;
     const footer = () =>

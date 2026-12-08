@@ -1,12 +1,12 @@
 import { makeEventListener } from "@solid-primitives/event-listener";
-import { createMemo, For, onSettled, Show, type Accessor } from "solid-js";
+import { createResizeObserver } from "@solid-primitives/resize-observer";
+import { createEffect, createMemo, createSignal, For, Show, type Accessor } from "solid-js";
 import { IconButton } from "../../../components/solid/icon-button.tsx";
 import { Icon } from "../../../components/solid/icon.tsx";
 import { registerChatComposerEnglish } from "../../../i18n/locales/en-chat-composer.ts";
 import type { HumanMention } from "../../../lib/chat/chat-types.ts";
 import { elementRef } from "../../../lib/reactive/element-ref.ts";
 import { registerEnglishCatalog, t } from "../../../lib/reactive/i18n.ts";
-import { createResizeObserver } from "../../../lib/reactive/observers.ts";
 import { ChatAuthorAvatar } from "./chat-author-avatar.ts";
 import "../../../styles/chat/composer-context-strip.css";
 import { ComposerContent } from "./chat-composer-content.tsx";
@@ -20,8 +20,9 @@ function mentionOverflow(
   personElements: Map<string, HTMLElement>,
   readMore: () => HTMLElement,
 ) {
-  let element: HTMLElement | undefined;
+  const [observed, setObserved] = createSignal<HTMLElement>();
   const sync = () => {
+    const element = observed();
     if (!element?.isConnected) {
       return;
     }
@@ -63,19 +64,14 @@ function mentionOverflow(
       .join(", ");
     people[0]!.style.maxWidth = `${Math.max(0, available - (more.hidden ? 0 : moreWidth + gap))}px`;
   };
-  // Re-observe after recipient changes; native resize delivery sees committed keyed rows.
-  createResizeObserver(() => {
-    readPeople();
-    return element ? [element] : [];
-  }, sync);
-  onSettled(() => {
-    sync();
-  });
+  createResizeObserver(observed, () => sync());
+  // Upstream drops same-size deliveries; recipient changes still need a committed-row read.
+  createEffect(readPeople, () => sync());
   if (document.fonts) {
     makeEventListener(document.fonts, "loadingdone", sync);
   }
   return (node: HTMLElement) => {
-    element = node;
+    setObserved(node);
   };
 }
 

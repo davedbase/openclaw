@@ -1,9 +1,9 @@
+import { createResizeObserver } from "@solid-primitives/resize-observer";
 import { createMemo, createSignal, Loading, Show } from "solid-js";
 import { QrCode } from "../../../components/solid/qr-code.tsx";
 import { registerChatPublicQrEnglish } from "../../../i18n/locales/en-chat-public-qr.ts";
 import { createPublicShareQr } from "../../../lib/public-share-qr.ts";
 import { registerEnglishCatalog, t } from "../../../lib/reactive/i18n.ts";
-import { createResizeObserver } from "../../../lib/reactive/observers.ts";
 
 registerEnglishCatalog(registerChatPublicQrEnglish);
 
@@ -12,12 +12,9 @@ const CLAW_QR_SIZE = 240;
 
 /** One lazy public-link presentation for the desktop menu and mobile sharing page. */
 export function ChatSessionPublicQr(props: { url: string }) {
-  let slot: HTMLDivElement | undefined;
+  const [slot, setSlot] = createSignal<HTMLDivElement>();
   const [fitsClaw, setFitsClaw] = createSignal(false);
-  createResizeObserver(
-    () => (slot ? [slot] : []),
-    ([entry]) => setFitsClaw((entry?.contentRect.width ?? 0) >= CLAW_QR_SIZE),
-  );
+  createResizeObserver(slot, (rect) => setFitsClaw(rect.width >= CLAW_QR_SIZE));
   const code = createMemo(() => (fitsClaw() ? createPublicShareQr(props.url) : undefined));
   const plain = () => <QrCode value={props.url} label={t("chat.publicQr.label")} size="100%" />;
   return (
@@ -34,12 +31,7 @@ export function ChatSessionPublicQr(props: { url: string }) {
         color: "var(--muted)",
       }}
     >
-      <div
-        ref={(element) => {
-          slot = element;
-        }}
-        style={{ width: `min(${CLAW_QR_SIZE}px, 100%)`, "aspect-ratio": "1" }}
-      >
+      <div ref={setSlot} style={{ width: `min(${CLAW_QR_SIZE}px, 100%)`, "aspect-ratio": "1" }}>
         <Loading on={props.url} fallback={plain()}>
           <Show when={code()} fallback={plain()}>
             {(qr) => (

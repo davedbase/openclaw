@@ -1,3 +1,4 @@
+import { createResizeObserver } from "@solid-primitives/resize-observer";
 import "../styles/session-progress-hovercard.css";
 import "../styles/person-activity-card.css";
 import { render, spread } from "@solidjs/web";
@@ -13,7 +14,6 @@ import {
   type PresenceViewer,
 } from "../lib/presence-users.ts";
 import { registerEnglishCatalog, getLocale, i18nRevision, t } from "../lib/reactive/i18n.ts";
-import { createResizeObserver } from "../lib/reactive/observers.ts";
 import { readVisibleTime } from "../lib/reactive/visible-clock.ts";
 import { resolveSessionDisplayName } from "../lib/session-display.ts";
 import {
@@ -408,7 +408,7 @@ export function updatePersonActivityCard(
         update = setValue;
         if (onPosition) {
           // Translated text can resize the retained card without another owner update.
-          createResizeObserver(() => [container], onPosition);
+          createResizeObserver(container, () => onPosition());
         }
         return (
           <HovercardControlsContext value={controlsForHovercard(container)}>

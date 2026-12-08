@@ -1,10 +1,10 @@
+import { createResizeObserver } from "@solid-primitives/resize-observer";
 import type { JSX } from "@solidjs/web";
 import { createSignal, createUniqueId, onSettled } from "solid-js";
 import { Icon } from "../../components/solid/icon.tsx";
 import { registerPluginManagementEnglish } from "../../i18n/locales/en-plugin-management.ts";
 import { handleNavigationClick } from "../../lib/navigation-click.ts";
 import { t, registerEnglishCatalog } from "../../lib/reactive/i18n.ts";
-import { createResizeObserver } from "../../lib/reactive/observers.ts";
 
 registerEnglishCatalog(registerPluginManagementEnglish);
 
@@ -45,31 +45,24 @@ export function PluginReadmeWell(props: {
   /** Called after the reader opens or closes the whole text. */
   onToggle?: (expanded: boolean) => void;
 }): JSX.Element {
-  let body!: HTMLDivElement;
+  const [body, setBody] = createSignal<HTMLDivElement>();
   let well!: HTMLDivElement;
   const [toggled, setExpanded] = createSignal<boolean>();
   const expanded = () => toggled() ?? Boolean(props.expanded);
   const [overflows, setOverflows] = createSignal(false);
   const bodyId = `plugin-readme-${createUniqueId()}`;
-  createResizeObserver(
-    () => [body],
-    () => {
-      const limit = Number.parseFloat(
-        getComputedStyle(well).getPropertyValue("--plugin-readme-clamp"),
-      );
-      setOverflows(body.scrollHeight > limit + 24);
-    },
-  );
+  createResizeObserver(body, (_rect, element) => {
+    const limit = Number.parseFloat(
+      getComputedStyle(well).getPropertyValue("--plugin-readme-clamp"),
+    );
+    setOverflows(element.scrollHeight > limit + 24);
+  });
   return (
     <div
       ref={(element) => (well = element)}
       class={["plugin-catalog-detail__readme-well", { "is-clamped": overflows() && !expanded() }]}
     >
-      <div
-        id={bodyId}
-        ref={(element) => (body = element)}
-        class="plugin-catalog-detail__readme-body"
-      >
+      <div id={bodyId} ref={setBody} class="plugin-catalog-detail__readme-body">
         {props.children}
       </div>
       <button

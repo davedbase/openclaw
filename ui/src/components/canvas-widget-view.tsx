@@ -1,10 +1,10 @@
+import { createResizeObserver } from "@solid-primitives/resize-observer";
 import { createEffect, createMemo, createSignal, onCleanup } from "solid-js";
 import { registerBoardEnglish } from "../i18n/locales/en-board.ts";
 import { projectGateway } from "../lib/reactive/application.ts";
 import { projectCallbackOwner } from "../lib/reactive/callback-owner.ts";
 import { useApplication } from "../lib/reactive/context.ts";
 import { registerEnglishCatalog } from "../lib/reactive/i18n.ts";
-import { createResizeObserver } from "../lib/reactive/observers.ts";
 import { createDocumentVisibility } from "../lib/reactive/platform.ts";
 import { defineSolidBridge, type SolidBridgeElement } from "../lib/solid-bridge.ts";
 import { CanvasWidgetFrame, resolveCanvasWidgetFrameSource } from "./canvas-widget-frame.tsx";
@@ -48,12 +48,9 @@ export const CanvasWidgetView = defineSolidBridge<CanvasWidgetViewProps, CanvasW
     });
     const [observedFrame, setObservedFrame] = createSignal<HTMLIFrameElement>();
     createResizeObserver(
-      () => {
-        const frame = observedFrame();
-        return frame && typeof ResizeObserver === "function" ? [frame] : [];
-      },
-      ([entry]) => {
-        const size = entry?.borderBoxSize[0];
+      observedFrame,
+      (_rect, _frame, entry) => {
+        const size = entry.borderBoxSize[0];
         if (size && size.inlineSize > 0 && size.blockSize > 0) {
           frameSize = { width: size.inlineSize, height: size.blockSize };
         }
