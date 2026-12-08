@@ -5,12 +5,14 @@ import type { FilterPattern, Plugin } from "vite";
 import type { ViteUserConfig } from "vitest/config";
 
 const require = createRequire(import.meta.url);
+// Kobalte ships Solid JSX under its "solid" export condition; compile it with our runtime.
+const kobalteSolidSource = /[\\/]node_modules[\\/]@kobalte[\\/]core[\\/]dist[\\/].+\.jsx$/u;
 
 export function controlUiSolidPlugin(include: FilterPattern = /\.[jt]sx$/u): Plugin[] {
   let testMode = false;
   return [
     ...solid({
-      include,
+      include: [include ?? [], kobalteSolidSource].flat(),
       // Skip automatic page-wide Chrome performance tracks; keep Solid's dev runtime.
       performanceTracks: false,
     }),
@@ -47,8 +49,9 @@ export function controlUiSolidPlugin(include: FilterPattern = /\.[jt]sx$/u): Plu
                   "@solidjs/signals",
                   "@solidjs/web",
                   "@solidjs/testing-library",
-                  // Primitives import solid-js; inline them onto the same test runtime.
+                  // Primitives and Kobalte import solid-js; inline them onto the same test runtime.
                   "@solid-primitives",
+                  "@kobalte",
                 ],
               },
             },
