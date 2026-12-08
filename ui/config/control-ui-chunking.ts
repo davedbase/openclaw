@@ -96,7 +96,17 @@ export function controlUiStableChunkName(id: string): string | undefined {
     return "route-chrome-styles";
   }
 
-  switch (controlUiBootManifestKey(id)) {
+  const key = controlUiBootManifestKey(id);
+  if (
+    key.startsWith("node_modules/@kobalte/core/dist/listbox/") ||
+    key === "ui/src/components/solid/listbox-probe.tsx"
+  ) {
+    // Chat and Agents pickers share Kobalte's listbox; the New Session boot group must not
+    // carry it, or every picker consumer imports that whole route.
+    return "listbox-runtime";
+  }
+
+  switch (key) {
     case "ui/src/components/markdown-math.runtime.ts":
     case "ui/src/components/markdown-math-sanitizer.ts":
       return MARKDOWN_MATH_CHUNK;

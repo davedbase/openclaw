@@ -17,6 +17,7 @@ import {
 import {
   controlUiBootManifestKey,
   controlUiCodeSplitting,
+  controlUiStableChunkName,
 } from "../../config/control-ui-chunking.ts";
 import { controlUiPluginDistributionsPlugin } from "../../config/control-ui-plugin-distributions.ts";
 import controlUiViteConfig from "../../vite.config.ts";
@@ -914,6 +915,19 @@ it("consolidates shared boot without pulling in the chat route or optional panel
   expect(bootGroup.test(`${repoRoot}/ui/src/pages/debug/debug-overlay-frame.ts`)).toBe(false);
   expect(bootGroup.test(`${repoRoot}/ui/src/pages/debug/debug-overlay-loading.ts`)).toBe(false);
   expect(bootGroup.test(`${repoRoot}/node_modules/ghostty-web/dist/index.js`)).toBe(false);
+});
+
+it("keeps the picker listbox out of the New Session boot chunk", () => {
+  // Chat and Agents pickers import Kobalte's listbox; in the New Session group it made both
+  // fetch that whole route before their first render.
+  expect(
+    controlUiStableChunkName(
+      "/repo/node_modules/.pnpm/@kobalte+core@2.0.0/node_modules/@kobalte/core/dist/listbox/C5xCzXWS.jsx",
+    ),
+  ).toBe("listbox-runtime");
+  expect(controlUiStableChunkName(uiPath("components/solid/listbox-probe.tsx"))).toBe(
+    "listbox-runtime",
+  );
 });
 
 it("derives stable manifest keys across pnpm layouts and platforms", () => {
