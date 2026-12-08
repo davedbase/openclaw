@@ -145,7 +145,7 @@ it.each([
   expect(error ?? null).toEqual(owner === "current" ? expect.stringContaining(message) : null);
 });
 
-it("shares geometry observers and global listeners across native stages", () => {
+it("shares geometry observers and the native-state listener across native stages", () => {
   fakeNativeBrowser([nativeTab("mac-one")]);
   const resize = vi.fn(function () {
     return { observe() {}, unobserve() {}, disconnect() {} };
@@ -161,13 +161,16 @@ it("shares geometry observers and global listeners across native stages", () => 
   flushFrames();
   expect(resize).toHaveBeenCalledTimes(1);
   expect(intersection).toHaveBeenCalledTimes(1);
-  expect(addWindow.mock.calls.filter(([type]) => type === "resize")).toHaveLength(1);
+  // Viewport resize and capture-scroll listeners are per stage; each only schedules a frame.
+  expect(addWindow.mock.calls.filter(([type]) => type === "resize")).toHaveLength(20);
   expect(
     addWindow.mock.calls.filter(([type]) => type === "openclaw:native-browser-state"),
   ).toHaveLength(1);
   expect(
-    addDocument.mock.calls.filter(([type, , capture]) => type === "scroll" && capture === true),
-  ).toHaveLength(1);
+    addDocument.mock.calls.filter(
+      ([type, , options]) => type === "scroll" && typeof options === "object" && options.capture,
+    ),
+  ).toHaveLength(20);
   expect(new Set(fixtures.map(({ controller }) => controller.native.presentation.scope)).size).toBe(
     20,
   );

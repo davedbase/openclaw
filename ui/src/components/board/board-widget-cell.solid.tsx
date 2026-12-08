@@ -1,4 +1,4 @@
-import { createVisibilityObserver } from "@solid-primitives/intersection-observer";
+import { makeIntersectionObserver } from "@solid-primitives/intersection-observer";
 import { createErrorBoundary } from "@solidjs/signals";
 import type { JSX as SolidJSX } from "@solidjs/web";
 import {
@@ -192,19 +192,31 @@ function BoardWidgetCellContent(
   const layoutWidget = () => props.layoutPreview ?? props.widget;
   const fixedReport = () =>
     props.widget?.heightMode === "fixed" && contribution()?.kind === "session:report";
-  const reportVisible = createVisibilityObserver(
-    () => (reportEntered() ? undefined : widgetRoot()),
-    { initialValue: false, rootMargin: "300px" },
-  );
-  // Latch: once a fixed report comes near, keep its content admitted.
-  const reportEntered = createMemo<boolean>(
-    (entered = false) => entered || (fixedReport() && reportVisible()),
-  );
+  const [reportEntered, setReportEntered] = createSignal(false);
   const needsGrantNotice = () =>
     props.widget?.grantState === "pending" || props.widget?.grantState === "rejected";
   // Fixed reports reserve their full height. Keep their shells ready for scroll,
   // but admit heavy report content only nearby and retain it across tab switches.
   // Observe the card because the display:contents host has no intersection box.
+  const reportObserver = makeIntersectionObserver(
+    [],
+    (entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        setReportEntered(true);
+      }
+    },
+    { rootMargin: "300px" },
+  );
+  createEffect(
+    () => (fixedReport() && !reportEntered() ? widgetRoot() : undefined),
+    (target) => {
+      if (!target) {
+        return undefined;
+      }
+      reportObserver.add(target);
+      return () => reportObserver.remove(target);
+    },
+  );
 
   function runAction(run: () => Promise<void>, failureMessage?: string) {
     if (actionInFlight || props.busy) {
