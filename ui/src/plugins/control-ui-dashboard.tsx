@@ -5,8 +5,8 @@ import {
   Show,
   children,
   createMemo,
+  createSignal,
   createStore,
-  isPending,
   lazy,
   onCleanup,
 } from "solid-js";
@@ -169,6 +169,7 @@ function PluginSessionDashboardContent(
       ? { ...current, session, snapshot: state.snapshot }
       : null;
   });
+  const [attempt, setAttempt] = createSignal(0);
   const content = children(() => (
     <DashboardBoard
       board={board()}
@@ -200,24 +201,28 @@ function PluginSessionDashboardContent(
         </span>
       </button>
       <div class="plugin-session-dashboard__body" hidden={!presentation.expanded}>
-        <Errored
-          fallback={(error, reset) => {
-            const message = () => {
-              const failure = error();
-              return formatUiError(failure);
-            };
-            return (
-              <Show when={!isPending(() => content())}>
-                <p role="alert">{message()}</p>
-                <button type="button" onClick={reset}>
+        {/* Each retry re-arms the boundary, so the failure clears while the board loads again.
+            isPending cannot report that retry: the board never had a value. */}
+        <Loading on={attempt()}>
+          <Errored
+            fallback={(error, reset) => (
+              <>
+                <p role="alert">{formatUiError(error())}</p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setAttempt((count) => count + 1);
+                    reset();
+                  }}
+                >
                   {t("common.retry")}
                 </button>
-              </Show>
-            );
-          }}
-        >
-          <Loading>{content()}</Loading>
-        </Errored>
+              </>
+            )}
+          >
+            {content()}
+          </Errored>
+        </Loading>
       </div>
       <Show when={!presentation.expanded && presentation.initialized && !board()}>
         <p class="plugin-session-dashboard__collapsed-empty">{t("pluginUi.dashboardEmpty")}</p>
