@@ -7,7 +7,7 @@ import os from "node:os";
 import path from "node:path";
 import { parseArgs } from "node:util";
 import { chromium } from "playwright";
-import { createServer, type Plugin, type HMRPayload } from "vite";
+import { createServer, type HMRPayload, type Plugin } from "../ui/config/control-ui-vite.ts";
 import { resolvePlaywrightChromiumExecutablePath } from "../ui/src/test-helpers/playwright-chromium.ts";
 import controlUiViteConfig from "../ui/vite.config.ts";
 

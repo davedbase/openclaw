@@ -13,7 +13,7 @@ imports inside their route's `component` loader.
 
 ## Build Tooling
 
-- `scripts/ui.mts` owns dev and build through Vite+ (`vp`). `vp` requires `vite` to resolve to its core, so `ui/package.json` aliases `vite` to `@voidzero-dev/vite-plus-core`; root scripts that drive `ui/vite.config.ts` still load the root `vite`. Tests stay on the repository's patched Vitest; never run `vp test`, `vp lint`, `vp fmt`, or `vp migrate` here.
+- `scripts/ui.mts` owns dev and build through Vite+ (`vp`). `vp` requires `vite` to resolve to its core, so `ui/package.json` aliases `vite` to `@voidzero-dev/vite-plus-core`; root scripts that drive `ui/vite.config.ts` import Vite from `ui/config/control-ui-vite.ts` so they load that same core. Tests stay on the repository's patched Vitest; never run `vp test`, `vp lint`, `vp fmt`, or `vp migrate` here.
 
 ## Labs
 
