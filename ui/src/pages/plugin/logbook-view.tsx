@@ -465,7 +465,9 @@ export function Logbook(props: LogbookProps) {
           >
             <Loading on={day()} fallback={<div class="card-sub">{t("common.loading")}</div>}>
               {readTimeline()}
-              <Show when={isPending(timelineRead) && state().timeline === null}>
+              {/* Read the timeline before isPending: a source first read after a true
+                  isPending joins the load's hold and hides this placeholder (Solid 2.0.5). */}
+              <Show when={state().timeline === null && isPending(timelineRead)}>
                 <div class="card-sub">{t("common.loading")}</div>
               </Show>
               <Show when={state().timeline?.cards.length === 0 && !state().error}>

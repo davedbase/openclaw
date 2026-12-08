@@ -97,7 +97,8 @@ export function ApplicationShell(props: {
       releaseNavDrawer?.();
     };
   });
-  const [navResizing, setNavResizing] = createSignal(false);
+  // A divider that disconnects mid-drag ends the drag from its teardown.
+  const [navResizing, setNavResizing] = createSignal(false, { ownedWrite: true });
   // Plugin pages decide their sidebar from plugin navigation, which arrives after the route.
   const [pluginRevision, setPluginRevision] = createSignal(0);
   onSettled(() =>
