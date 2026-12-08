@@ -87,6 +87,16 @@ export function registryFor(doc: Document): OverlayRegistry {
   return registry;
 }
 
+/**
+ * Hands a key to the registry from a surface that stops it before the root listener.
+ * Both paths share the registry's per-event dedupe, so each key acts once.
+ */
+export function routeOverlayKeydown(event: KeyboardEvent): void {
+  if (event.target instanceof Node && event.target.ownerDocument) {
+    registryFor(event.target.ownerDocument).events?.keydown(event);
+  }
+}
+
 /** Legacy callers can discover the same lifecycle tree from their actual anchor. */
 export function findOverlayParent(anchor: Element): Overlay | undefined {
   let parent: Overlay | undefined;
