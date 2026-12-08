@@ -1,4 +1,5 @@
 import { focusProgrammatically } from "../../lib/programmatic-focus.ts";
+import { elementRef } from "../../lib/reactive/element-ref.ts";
 import type { Overlay } from "../overlay-lifecycle.ts";
 import { containsComposed } from "../overlay-registry.ts";
 
@@ -21,4 +22,23 @@ export function compareMenuElements(left: HTMLElement, right: HTMLElement): numb
 export function focusMenuRow(row: HTMLElement) {
   focusProgrammatically(row, { preventScroll: true });
   row.scrollIntoView({ block: "nearest", inline: "nearest" });
+}
+
+export type MenuControls = {
+  readonly elements: ReadonlySet<HTMLElement>;
+  ref(this: void): (element: HTMLElement) => void;
+};
+
+/** One tree's controls or items, registered by their rendering owners. */
+export function createMenuControls(): MenuControls {
+  const elements = new Set<HTMLElement>();
+  return {
+    elements,
+    ref() {
+      return elementRef((element: HTMLElement) => {
+        elements.add(element);
+        return () => elements.delete(element);
+      });
+    },
+  };
 }

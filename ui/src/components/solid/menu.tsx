@@ -18,18 +18,19 @@ import { registryFor, routeOverlayKeydown } from "../overlay-registry.ts";
 import { Icon } from "./icon.tsx";
 import {
   compareMenuElements,
+  createMenuControls,
   focusMenuRow,
   MENU_FORM_CONTROL_SELECTOR,
   ownsMenuTarget,
+  type MenuControls,
 } from "./menu-form-controls.ts";
-import { createMenuControls, type MenuControls } from "./menu-machine.ts";
 import { useOverlayControl } from "./overlay-control.ts";
 import { retainShadowStyles } from "./shadow-styles.ts";
 import kbdStyles from "../kbd.css?inline";
 import overlayStyles from "./overlay-shadow.css?inline";
 import "./overlay.css";
 
-export { createMenuControls, type MenuControls } from "./menu-machine.ts";
+export { createMenuControls, type MenuControls } from "./menu-form-controls.ts";
 
 /** Row attributes from Kobalte and the menu; custom rows spread the whole object. */
 export type MenuItemBindings = Pick<
