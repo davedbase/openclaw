@@ -7,15 +7,9 @@ export const MENU_FORM_CONTROL_SELECTOR =
   ':is(input, textarea, select, [data-form-control], button, a[href]):not([role^="menuitem"]):not([aria-haspopup="menu"]:not([data-form-control]))';
 
 /** A nested open surface handles its own input, including across a shadow root. */
-export function ownsMenuTarget(
-  overlay: Overlay,
-  target: HTMLElement,
-  surface: "menu" | "listbox" = "menu",
-): boolean {
+export function ownsMenuTarget(overlay: Overlay, target: HTMLElement): boolean {
   return (
-    (surface === "listbox"
-      ? overlay.surface.contains(target)
-      : target.closest('[role="menu"]') === overlay.surface) &&
+    target.closest('[role="menu"]') === overlay.surface &&
     ![...overlay.children].some((child) => child.open && containsComposed(child.surface, target))
   );
 }

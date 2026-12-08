@@ -1,4 +1,4 @@
-import { Listbox, useListboxContext, type ListboxContextValue } from "@kobalte/core/listbox";
+import { Listbox, type ListboxContextValue } from "@kobalte/core/listbox";
 import { normalizeCsvOrLooseStringList } from "@openclaw/normalization-core/string-normalization";
 import { For, Show, createMemo, createSignal, merge, onSettled } from "solid-js";
 import { acquireNativeOverlaySurface } from "../lib/native-overlay-occlusion.ts";
@@ -9,6 +9,7 @@ import { createOverlayAnchor } from "./overlay-anchor.ts";
 import { createOverlay, findOverlayParent } from "./overlay-lifecycle.ts";
 import { revealInScrollRegion } from "./scroll-state.ts";
 import { Icon } from "./solid/icon.tsx";
+import { ListboxProbe } from "./solid/listbox-probe.tsx";
 import { useOverlayControl } from "./solid/overlay-control.ts";
 import "./solid/overlay.css";
 import "../styles/select-picker.css";
@@ -33,15 +34,6 @@ type MultiSelectRow = ModelPickerOption & { custom?: boolean };
 let instanceCounter = 0;
 // Keys the input forwards to the listbox; Home/End stay with the text caret.
 const NAVIGATION_KEYS = new Set(["ArrowDown", "ArrowUp", "PageDown", "PageUp"]);
-
-/** Hands the Listbox context to the input, which lives outside the list. */
-function ListboxProbe(props: { onReady: (context: ListboxContextValue) => void }) {
-  const context = useListboxContext();
-  onSettled(() => {
-    props.onReady(context);
-  });
-  return undefined;
-}
 
 function providerFromValue(value: string): string | undefined {
   const separator = value.indexOf("/");

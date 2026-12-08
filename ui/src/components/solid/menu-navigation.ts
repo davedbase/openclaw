@@ -1,9 +1,9 @@
 import type { Overlay } from "../overlay-lifecycle.ts";
-import type { MenuNavigationOptions, MenuRuntime } from "./menu-runtime.ts";
+import type { MenuRuntime } from "./menu-runtime.ts";
 
 export { createMenuRuntime } from "./menu-runtime.ts";
 
-export type MenuKeySource = "content" | "input" | "trigger";
+export type MenuKeySource = "content" | "trigger";
 
 type CapturedMenuEvent<E extends Event> = {
   event: E;
@@ -37,7 +37,6 @@ function restoreTargets<E extends Event>(
 export function adoptNativeMenuInput(
   runtime: MenuRuntime,
   overlay: Overlay,
-  surface: MenuNavigationOptions["surface"],
   items: () => HTMLElement[],
   hover: PendingMenuHover | undefined,
   parentRuntime: () => MenuRuntime | undefined,
@@ -49,7 +48,7 @@ export function adoptNativeMenuInput(
       .onPointerMove(restoreTargets(event, hover.originalTarget, hover.currentTarget));
   }
   // Native entry already chose focus. Adopt it before replaying subsequent keys.
-  if (overlay.open && surface !== "listbox") {
+  if (overlay.open) {
     const value = items().find((item) => item.matches(":focus"))?.dataset.value;
     if (value) {
       runtime.read().setHighlightedValue(value);
@@ -75,10 +74,8 @@ export async function replayMenuIntents(
       );
       if (source === "content") {
         runtime.content().onKeyDown(replay);
-      } else if (source === "trigger") {
-        runtime.trigger(parentRuntime()).onKeyDown(replay);
       } else {
-        runtime.keydown(replay);
+        runtime.trigger(parentRuntime()).onKeyDown(replay);
       }
     }
     // Zag queues the transition and then the focus update. Let both settle before the next intent.

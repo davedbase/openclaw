@@ -1,3 +1,4 @@
+import { Listbox, type ListboxContextValue } from "@kobalte/core/listbox";
 import { eventListener } from "@solid-primitives/event-listener";
 import type { JSX } from "@solidjs/web";
 import {
@@ -29,8 +30,7 @@ import type { PickerWindowRow } from "./select-picker-window.tsx";
 import { HeaderSearch } from "./solid/header-search.tsx";
 import { IconButton } from "./solid/icon-button.tsx";
 import { Icon } from "./solid/icon.tsx";
-import { useMenuMachine } from "./solid/menu-machine.ts";
-import { MenuNavigationError } from "./solid/menu-navigation-error.tsx";
+import { ListboxProbe } from "./solid/listbox-probe.tsx";
 import { useOverlayControl } from "./solid/overlay-control.ts";
 import { createPhoneSheetLayout } from "./solid/phone-sheet-layout.ts";
 import "./solid/overlay.css";
@@ -48,6 +48,8 @@ const sheetAdapter: OverlayNativeAdapter = {
   },
 };
 const normalizeSearch = (value: string) => value.toLocaleLowerCase().normalize("NFC");
+// Keys the picker sends to Kobalte's list; Home/End stay with an editing caret.
+const NAVIGATION_KEYS = new Set(["ArrowDown", "ArrowUp", "Home", "End"]);
 
 export function PickerContent<Option extends PickerOption>(props: {
   params: PickerParams<Option>;
@@ -68,6 +70,7 @@ export function PickerContent<Option extends PickerOption>(props: {
   let trigger!: HTMLButtonElement;
   let surface!: HTMLDivElement;
   let list!: HTMLDivElement;
+  let navigation!: HTMLDivElement;
   let input: HTMLInputElement | undefined;
   let back: HTMLButtonElement | undefined;
   const optionElements = new Map<string, HTMLDivElement>();
@@ -204,12 +207,20 @@ export function PickerContent<Option extends PickerOption>(props: {
           : searching() && !wantsPhoneSheet() && keyboardHints.visible()
             ? input
             : list;
-      if (
-        intent === "last" &&
-        !rows().some((option) => option.value === props.params.value && !option.disabled)
-      ) {
-        menu.setHighlightedValue(rows().findLast((option) => !option.disabled)?.value ?? null);
-      }
+      // Kobalte navigates from its own focused key: seed it once the open rows are its collection.
+      onSettled(() => {
+        const enabled = rows().filter((option) => !option.disabled);
+        const last =
+          intent === "last" && !enabled.some((option) => option.value === props.params.value);
+        manager()?.setFocusedKey(last ? enabled.at(-1)?.value : (active() ?? undefined));
+        const key = openingKey;
+        openingKey = undefined;
+        if (key && searching()) {
+          setQuery(key);
+        } else if (key) {
+          typeahead(key);
+        }
+      });
       target?.focus({ preventScroll: true });
     },
   });
@@ -244,22 +255,69 @@ export function PickerContent<Option extends PickerOption>(props: {
     { anchored: !initialSheet, paused: () => !overlay.open },
   );
   onSettled(() => overlay.bindSurface(surface));
-  // The menu refreshes direction on accepted open; closed pickers need no style read.
-  const menuDirection: typeof direction = () => (overlay.open ? direction() : "ltr");
-  const menu = useMenuMachine(overlay, menuDirection, commit, undefined, {
-    ids: { content: contentId, trigger: triggerId },
-    surface: "listbox",
-    focus: "retain",
-    reveal: "caller",
-    virtualized: canWindow,
-    items: () => {
-      opened();
-      // Native opening asks for its initial highlight before Solid publishes open.
-      return overlay.open ? rows() : [];
-    },
-    value: () => props.params.value,
+  const [listbox, setListbox] = createSignal<ListboxContextValue>();
+  // Kobalte owns the focused key; focus stays on the list or search field (virtual focus).
+  const manager = () => listbox()?.listState().selectionManager();
+  // Kobalte clears its key when that row leaves the list (search, catalog refresh);
+  // the selection, then the first enabled row, stays highlighted for Enter.
+  const active = createMemo(() => {
+    if (!opened()) {
+      return null;
+    }
+    const key = manager()?.focusedKey();
+    const enabled = rows().filter((option) => !option.disabled);
+    return (
+      (
+        enabled.find((option) => option.value === key) ??
+        enabled.find((option) => option.value === props.params.value) ??
+        enabled[0]
+      )?.value ?? null
+    );
   });
-  const active = createMemo(() => menu.highlightedValue());
+  // Typeahead stays with the picker: Kobalte's buffer cannot be edited with Backspace.
+  let typed = "";
+  let typedTimer: ReturnType<typeof setTimeout> | undefined;
+  let openingKey: string | undefined;
+  function typeahead(keys: string) {
+    // Repeating one key cycles its matches; a single key skips the current row.
+    const search = typed + keys;
+    const prefix = (
+      search.length > 1 && [...search].every((char) => char === search[0]) ? search[0]! : search
+    ).toLowerCase();
+    const current = active();
+    const enabled = rows().filter((option) => !option.disabled);
+    const index = Math.max(
+      0,
+      enabled.findIndex((option) => option.value === current),
+    );
+    const match = [...enabled.slice(index), ...enabled.slice(0, index)].find(
+      (option) =>
+        !(prefix.length === 1 && option.value === current) &&
+        option.label.trim().toLowerCase().startsWith(prefix),
+    );
+    clearTimeout(typedTimer);
+    typed = search;
+    typedTimer = setTimeout(() => (typed = ""), 350);
+    if (match) {
+      manager()?.setFocusedKey(match.value);
+    }
+  }
+  function navigate(key: string) {
+    const forward = () => {
+      navigation.dispatchEvent(
+        new KeyboardEvent("keydown", { key, bubbles: true, composed: true }),
+      );
+    };
+    const selection = manager();
+    const current = active();
+    if (selection && current !== null && selection.focusedKey() !== current) {
+      // Kobalte navigates from its own key: adopt the shown fallback first.
+      selection.setFocusedKey(current);
+      onSettled(forward);
+    } else {
+      forward();
+    }
+  }
   const controls = () =>
     opened() && props.params.groupBy
       ? sections()
@@ -278,6 +336,12 @@ export function PickerContent<Option extends PickerOption>(props: {
       props.params.onChange(value);
     }
   }
+  function commitActive() {
+    const value = active();
+    if (value !== null) {
+      commit(value);
+    }
+  }
   function open(last = false, focus = true, initialKey?: string) {
     if (props.params.disabled || overlay.open) {
       return;
@@ -293,18 +357,9 @@ export function PickerContent<Option extends PickerOption>(props: {
       if (!initialSheet) {
         anchor.update(trigger, resolvePlacement(props.params.placement, props.params.variant));
       }
-      if (!overlay.request(true, focus ? (last ? "last" : "first") : "none")) {
-        return;
-      }
-      if (initialKey) {
-        queueMicrotask(() => {
-          if (searching()) {
-            setQuery(initialKey);
-          } else {
-            menu.typeahead(initialKey);
-          }
-        });
-      }
+      // A printable opening key searches or typeaheads once the initial row is seeded.
+      openingKey = initialKey;
+      overlay.request(true, focus ? (last ? "last" : "first") : "none");
     });
   }
 
@@ -373,10 +428,32 @@ export function PickerContent<Option extends PickerOption>(props: {
     ) {
       return;
     }
-    if (event.key !== "Escape") {
-      event.stopPropagation();
+    event.stopPropagation();
+    if (event.defaultPrevented) {
+      return;
     }
-    menu.keydown(event);
+    const { key } = event;
+    if (key === "Enter") {
+      event.preventDefault();
+      commitActive();
+    } else if (NAVIGATION_KEYS.has(key) && (!editing || key.startsWith("Arrow"))) {
+      event.preventDefault();
+      navigate(key);
+    } else if (!editing && key === "Backspace") {
+      event.preventDefault();
+      const keys = typed.slice(0, -1);
+      typed = "";
+      if (keys) {
+        typeahead(keys);
+      }
+    } else if (!editing && key.length === 1 && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      event.preventDefault();
+      if (key === " " && !typed) {
+        commitActive();
+      } else {
+        typeahead(key);
+      }
+    }
   }
   function hover(event: PointerEvent) {
     if (props.params.variant !== "submenu" || props.params.sheet || event.pointerType !== "mouse") {
@@ -443,6 +520,7 @@ export function PickerContent<Option extends PickerOption>(props: {
     const stop = control.connect(() => {}, onOpenChange);
     return () => {
       clearTimeout(hoverTimer);
+      clearTimeout(typedTimer);
       stop();
       disconnectAnchor();
     };
@@ -453,7 +531,6 @@ export function PickerContent<Option extends PickerOption>(props: {
     virtual?: PickerWindowRow<Option>;
     measure?: (element: HTMLDivElement | null) => void;
   }) => {
-    const itemRef = menu.itemRef();
     let element: HTMLDivElement;
     onSettled(() => {
       // The parent For keeps this registration's value for the row's lifetime.
@@ -468,8 +545,7 @@ export function PickerContent<Option extends PickerOption>(props: {
       };
     });
     const attributes = (): JSX.HTMLAttributes<HTMLDivElement> => ({
-      ref: [itemRef, (node) => (element = node)],
-      ...menu.item(row.option().value, row.option().disabled, undefined, false, row.option().label),
+      ref: (node) => (element = node),
       class: ["picker-select__option", { "picker-select__option--windowed": Boolean(row.virtual) }],
       "data-index": row.virtual?.index,
       style: row.virtual ? { transform: `translateY(${row.virtual.start}px)` } : undefined,
@@ -481,13 +557,15 @@ export function PickerContent<Option extends PickerOption>(props: {
       title: props.params.showOptionTooltips === false ? undefined : row.option().value,
       "aria-selected": row.option().value === props.params.value ? "true" : "false",
       "aria-disabled": row.option().disabled ? "true" : "false",
+      "data-disabled": row.option().disabled ? "" : undefined,
       "data-active": row.option().value === active() ? "" : undefined,
+      "data-highlighted": row.option().value === active() ? "" : undefined,
       onMouseDown: (event) => event.preventDefault(),
       onMouseMove: () => {
         setKeyboard(false);
         markPointerHighlight();
         if (!row.option().disabled) {
-          menu.setHighlightedValue(row.option().value);
+          manager()?.setFocusedKey(row.option().value);
         }
       },
       onClick: (event) => {
@@ -549,13 +627,10 @@ export function PickerContent<Option extends PickerOption>(props: {
         {(render) => <>{render()(triggerAttributes)}</>}
       </Show>
       <div
-        {...menu.content()}
         onKeyDown={handleKeydown}
-        role={undefined}
-        aria-label={undefined}
-        aria-labelledby={undefined}
         ref={(element) => (surface = element)}
         id={contentId}
+        tabindex={-1}
         class={[
           "picker-select__menu",
           props.renderers?.menuClass,
@@ -574,7 +649,6 @@ export function PickerContent<Option extends PickerOption>(props: {
             dismiss={() => overlay.request(false, "return")}
           />
         </Show>
-        <MenuNavigationError binding={menu} />
         <Show when={!searching()}>{props.renderers?.header}</Show>
         <Show when={props.params.sheet || phoneSheet()}>
           <div class="picker-select__page-header">
@@ -608,6 +682,27 @@ export function PickerContent<Option extends PickerOption>(props: {
           />
         </Show>
         {windowSizer()}
+        {/* Kobalte holds only the focused key: the picker renders the rows and forwards
+            navigation keys to this empty list. */}
+        <Listbox<Option, never, "div">
+          as="div"
+          ref={(element: HTMLDivElement) => (navigation = element)}
+          hidden
+          role="none"
+          options={opened() ? rows() : []}
+          optionValue="value"
+          optionTextValue="label"
+          optionDisabled="disabled"
+          selectionMode="none"
+          shouldUseVirtualFocus
+          shouldFocusWrap
+          disallowTypeAhead
+          virtualized
+          // Forwarded keys stop here; the picker already handled the original.
+          onKeyDown={(event: KeyboardEvent) => event.stopPropagation()}
+        >
+          {() => <ListboxProbe onReady={setListbox} />}
+        </Listbox>
         <div
           ref={[(element) => (list = element), scrollRef, pointerHighlightRef]}
           class="picker-select__options"
@@ -690,7 +785,7 @@ export function PickerContent<Option extends PickerOption>(props: {
               options={rows()}
               active={active()}
               viewport={() => list}
-              target={() => optionElements.get(menu.highlightedValueNow() ?? "")}
+              target={() => optionElements.get(active() ?? "")}
               pointerHighlight={() => pointerHighlight}
               renderRow={(entry, measure) => (
                 <OptionRow

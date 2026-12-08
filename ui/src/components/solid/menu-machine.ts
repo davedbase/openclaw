@@ -42,10 +42,6 @@ export type MenuBinding = {
   itemRef(): (element: HTMLElement) => void;
   items(ordered?: boolean): HTMLElement[];
   highlightedValue(): string | null;
-  highlightedValueNow(): string | null;
-  setHighlightedValue(value: string | null): void;
-  typeahead(key: string): void;
-  itemId(value: string): string;
   item(
     value: string,
     disabled?: boolean,
@@ -55,7 +51,6 @@ export type MenuBinding = {
   ): Record<string, unknown>;
   trigger(parentBinding?: MenuBinding, disabled?: boolean): Record<string, unknown>;
   content(): Record<string, unknown> & { onKeyDown(event: KeyboardEvent): void };
-  keydown(event: KeyboardEvent): void;
   error(): unknown;
   retry(): void;
   /** Nested menus share the loaded navigation runtime, never its loading state. */
@@ -73,14 +68,13 @@ export function useMenuMachine(
   const { elements: itemNodes, ref: itemRef } = createMenuControls();
   const items = (ordered = true) => {
     const connected = [...itemNodes].filter(
-      (item) => item.isConnected && ownsMenuTarget(overlay, item, options.surface),
+      (item) => item.isConnected && ownsMenuTarget(overlay, item),
     );
     return ordered ? connected.toSorted(compareMenuElements) : connected;
   };
   const parentRuntime = createMemo(() => parent?.runtime());
   let hover: PendingMenuHover | undefined;
   let runtime: MenuRuntime | undefined;
-  let virtualized = false;
   let stopRuntime: (() => void) | undefined;
   let mounted = false;
   let loading = false;
@@ -127,13 +121,12 @@ export function useMenuMachine(
         overlay,
         direction,
         loadedParent?.service,
-        { ...options, virtualized: () => virtualized },
+        options,
         items,
         notify,
-        onSelect,
       );
       stopRuntime = runtime.start();
-      adoptNativeMenuInput(runtime, overlay, options.surface, items, hover, parentRuntime);
+      adoptNativeMenuInput(runtime, overlay, items, hover, parentRuntime);
       hover = undefined;
       loading = false;
       notify();
@@ -174,19 +167,10 @@ export function useMenuMachine(
   });
   // Zag is an imperative widget; retain one live input snapshot once admitted.
   createEffect(
-    () =>
-      [
-        inputRuntime(),
-        direction(),
-        options.items?.(),
-        options.value?.(),
-        options.virtualized?.() ?? false,
-        parentRuntime(),
-      ] as const,
-    ([loaded, dir, catalog, selected, nextVirtualized, loadedParent]) => {
-      virtualized = nextVirtualized;
+    () => [inputRuntime(), direction(), parentRuntime()] as const,
+    ([loaded, dir, loadedParent]) => {
       if (loaded) {
-        loaded.updateInputs(dir, catalog, selected);
+        loaded.updateInputs(dir);
       } else if (loadedParent) {
         void load(loadedParent);
       }
@@ -199,7 +183,7 @@ export function useMenuMachine(
       !overlay.open ||
       !awaitingRuntime() ||
       !(event.target instanceof HTMLElement) ||
-      (target === "content" && !ownsMenuTarget(overlay, event.target, options.surface))
+      (target === "content" && !ownsMenuTarget(overlay, event.target))
     ) {
       return;
     }
@@ -215,7 +199,6 @@ export function useMenuMachine(
     }
     if (
       target === "content" &&
-      options.surface !== "listbox" &&
       event.target.matches(MENU_FORM_CONTROL_SELECTOR) &&
       !(event.target.matches("input[data-search]") && ["ArrowDown", "Enter"].includes(key)) &&
       !(event.target instanceof HTMLButtonElement && ["ArrowDown", "ArrowUp"].includes(key))
@@ -244,11 +227,7 @@ export function useMenuMachine(
     const originalTarget = event.target;
     event.preventDefault();
     event.stopPropagation();
-    if (
-      target === "content" &&
-      options.surface !== "listbox" &&
-      !pending.some((intent) => "event" in intent)
-    ) {
+    if (target === "content" && !pending.some((intent) => "event" in intent)) {
       // Close the visible branch before the next Escape chooses its deepest owner.
       if (parent && key === (direction() === "rtl" ? "ArrowRight" : "ArrowLeft")) {
         overlay.request(false, "return");
@@ -265,8 +244,6 @@ export function useMenuMachine(
     }
     pending.push({ event, source: target, originalTarget, currentTarget: event.currentTarget });
   };
-  const keydown = (event: KeyboardEvent) =>
-    runtime ? runtime.keydown(event) : deferKey(event, "input");
   const setHighlightedValue = (value: string | null) =>
     run((loaded) => loaded.service.send({ type: "HIGHLIGHTED.SET", value }), value);
   return {
@@ -278,11 +255,6 @@ export function useMenuMachine(
     items,
     itemRef,
     highlightedValue: () => presentation()?.api.highlightedValue ?? null,
-    highlightedValueNow: () => runtime?.service.context.get("highlightedValue") ?? null,
-    setHighlightedValue,
-    typeahead: (key) => run((loaded) => loaded.service.send({ type: "TYPEAHEAD", key })),
-    itemId: (value) => `${overlay.id}:${value}`,
-    keydown,
     error,
     retry: () => {
       if (isStaleChunkImportError(error())) {
