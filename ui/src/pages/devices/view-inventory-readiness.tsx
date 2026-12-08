@@ -32,7 +32,7 @@ export function DeviceInventory(props: DevicesProps) {
       )}
     >
       <Loading
-        on={latest(scope)}
+        on={scope()}
         fallback={
           <SettingsSection title={t("devices.inventory.title")}>
             <SettingsLoadingSkeleton />
