@@ -78,7 +78,7 @@ export const settingsViews: readonly ControlUiSettingsView[] = [
         const MemoryOverview = createMemoryOverview(context, snapshot);
         // Advance the admitted request and selected scope together before old data settles.
         const payload = createMemo(() => {
-          const selected = latest(snapshot);
+          const selected = snapshot();
           if (!selected.agentId && selected.agentsError) {
             throw new Error(selected.agentsError);
           }
@@ -88,7 +88,7 @@ export const settingsViews: readonly ControlUiSettingsView[] = [
           if (!selected.connected) {
             throw new Error(t("memoryPage.overview.hero.gatewayOffline"));
           }
-          return latest(receipt)?.result ?? null;
+          return receipt()?.result ?? null;
         });
         // Only a first read, retry or new scope should replace the overview with its fallback.
         const loadingReset = createMemo(() => receipt()?.reset);
