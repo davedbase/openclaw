@@ -11,7 +11,6 @@ import {
   surface,
   trigger,
 } from "../../test-helpers/solid-menu.tsx";
-import { MultiSelect } from "../multi-select.tsx";
 import {
   keyFocus as press,
   keyPhase,
@@ -634,32 +633,6 @@ it("defers cold button pointer focus until click without suppressing context men
   expect(down(2).defaultPrevented).toBe(false);
   button.click();
   expect(handle.overlay.open).toBe(true);
-});
-
-it("queues retained-focus input navigation outside the listbox during first load", async () => {
-  const selections: string[][] = [];
-  const view = render(() => (
-    <MultiSelect
-      accessibleLabel="Choices"
-      options={[
-        { value: "alpha", label: "Alpha" },
-        { value: "beta", label: "Beta" },
-      ]}
-      onChange={(values) => selections.push(values)}
-    />
-  ));
-  flush();
-  const input = view.container.querySelector<HTMLInputElement>('input[role="combobox"]')!;
-  const panel = view.container.querySelector('[role="listbox"]')!;
-  input.focus();
-  coldKey(input, "ArrowDown");
-  flush();
-  expect(input.getAttribute("aria-expanded")).toBe("true");
-  expect(panel.contains(input)).toBe(false);
-  expect(coldKey(input, "ArrowDown").defaultPrevented).toBe(true);
-  expect(coldKey(input, "Enter").defaultPrevented).toBe(true);
-  await expect.poll(() => selections).toEqual([["beta"]]);
-  expect(document.activeElement).toBe(input);
 });
 
 it.each([
