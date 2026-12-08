@@ -61,7 +61,12 @@ const SIDEBAR_SESSION_ATTENTION_PRIORITY: Record<SidebarSessionAttention["kind"]
   none: 0,
 };
 
-/** Preserve request identity while combining a session or collapsed group's attention. */
+/**
+ * Preserve request identity while combining a session or collapsed group's attention.
+ * The summary is always a new record: rows publish it beside its inputs (`ownAttention`,
+ * `subagentSummary`), and a row view's projection merges a replacement into the old
+ * record's node, which corrupts the other slot when one record filled two of them.
+ */
 export function summarizeSidebarSessionAttention(
   values: readonly SidebarSessionAttention[],
 ): SidebarSessionAttention {
@@ -82,12 +87,12 @@ export function summarizeSidebarSessionAttention(
       ],
     };
   }
-  return (
-    values.toSorted(
+  return {
+    ...(values.toSorted(
       (a, b) =>
         SIDEBAR_SESSION_ATTENTION_PRIORITY[b.kind] - SIDEBAR_SESSION_ATTENTION_PRIORITY[a.kind],
-    )[0] ?? SIDEBAR_SESSION_NO_ATTENTION
-  );
+    )[0] ?? SIDEBAR_SESSION_NO_ATTENTION),
+  };
 }
 
 export function sidebarNarrationPayload(event: GatewayEventFrame): Record<string, unknown> | null {
