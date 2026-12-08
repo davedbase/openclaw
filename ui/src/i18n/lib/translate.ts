@@ -1,3 +1,4 @@
+import { identityResolveTemplate, translator, type TemplateResolver } from "@solid-primitives/i18n";
 import {
   DEFAULT_LOCALE,
   RTL_LOCALES,
@@ -23,6 +24,66 @@ function lookupTranslation(map: TranslationMap | undefined, keys: readonly strin
   }
   return value;
 }
+
+type CatalogView = Readonly<Record<string, string>>;
+const catalogViews = new WeakMap<TranslationMap, CatalogView>();
+const EMPTY_CATALOG_VIEW: CatalogView = Object.freeze({});
+
+/**
+ * Flat, string-leaf view of a nested catalog for the upstream translator, which checks
+ * `hasOwn(dict, path)` and then reads `dict[path]`. Only hits are cached: lazy namespace
+ * loads add keys to the same catalog object.
+ */
+function catalogView(map: TranslationMap | undefined): CatalogView {
+  if (!map) {
+    return EMPTY_CATALOG_VIEW;
+  }
+  let view = catalogViews.get(map);
+  if (!view) {
+    let lastPath: string | undefined;
+    let lastValue: string | undefined;
+    const read = (path: string | symbol): string | undefined => {
+      if (typeof path !== "string") {
+        return undefined;
+      }
+      if (path === lastPath) {
+        return lastValue;
+      }
+      const value = lookupTranslation(map, path.split("."));
+      if (typeof value !== "string") {
+        return undefined;
+      }
+      lastPath = path;
+      lastValue = value;
+      return value;
+    };
+    view = new Proxy<CatalogView>(
+      {},
+      {
+        get: (_target, path) => read(path),
+        getOwnPropertyDescriptor: (_target, path) => {
+          const value = read(path);
+          return value === undefined
+            ? undefined
+            : { value, enumerable: true, configurable: true, writable: false };
+        },
+      },
+    );
+    catalogViews.set(map, view);
+  }
+  return view;
+}
+
+// Catalogs use single-brace `{name}` placeholders. `??` keeps an empty-string param
+// (render empty); a missing param keeps the visible {placeholder} for debugging.
+const braceResolver: TemplateResolver = (template, ...[params]) => {
+  if (!params) {
+    return template;
+  }
+  // SAFETY: t() and translateActive() accept only string-valued params.
+  const values = params as Readonly<Record<string, string | undefined>>;
+  return template.replace(/\{(\w+)\}/g, (match, key: string) => values[key] ?? match);
+};
 
 type Subscriber = (locale: Locale) => void;
 type LocaleLoadRecovery = {
@@ -227,13 +288,12 @@ class I18nManager {
     this.subscribers.forEach((sub) => sub(this.locale));
   }
 
-  private lookupActive(keys: readonly string[]): unknown {
+  private startNamespaceLoad(path: string): void {
     const catalog = this.translations[this.locale];
-    const value = lookupTranslation(catalog, keys);
-    if (value !== undefined || !catalog) {
-      return value;
+    if (!catalog) {
+      return;
     }
-    const namespace = keys[0]!;
+    const namespace = path.split(".", 1)[0]!;
     const load = getLazyLocaleCatalog(catalog)?.load(namespace);
     if (load && !this.observedNamespaceLoads.has(load)) {
       this.observedNamespaceLoads.add(load);
@@ -246,32 +306,38 @@ class I18nManager {
         (error: unknown) => console.error(`Failed to load locale namespace: ${namespace}`, error),
       );
     }
-    return value;
   }
 
+  private readonly englishT = translator(
+    () => catalogView(this.translations[DEFAULT_LOCALE]),
+    braceResolver,
+    (path) => path,
+  );
+
+  private readonly activeT = translator(
+    () => catalogView(this.translations[this.locale]),
+    braceResolver,
+    (path, params?: Record<string, string>) => {
+      this.startNamespaceLoad(path);
+      return this.locale !== DEFAULT_LOCALE ? this.englishT(path, params) : path;
+    },
+  );
+
+  private readonly activeRawT = translator(
+    () => catalogView(this.translations[this.locale]),
+    identityResolveTemplate,
+    (path) => {
+      this.startNamespaceLoad(path);
+      return undefined;
+    },
+  );
+
   public translateActive(key: string): string | undefined {
-    const value = this.lookupActive(key.split("."));
-    return typeof value === "string" ? value : undefined;
+    return this.activeRawT(key);
   }
 
   public t(key: string, params?: Record<string, string>): string {
-    const keys = key.split(".");
-    let value = this.lookupActive(keys);
-    if (value === undefined && this.locale !== DEFAULT_LOCALE) {
-      value = lookupTranslation(this.translations[DEFAULT_LOCALE], keys);
-    }
-
-    if (typeof value !== "string") {
-      return key;
-    }
-
-    if (params) {
-      // ?? not ||: an empty-string param is a provided value (render empty),
-      // while a missing param keeps the visible {placeholder} for debugging.
-      return value.replace(/\{(\w+)\}/g, (_, k) => params[k] ?? `{${k}}`);
-    }
-
-    return value;
+    return this.activeT(key, params);
   }
 }
 

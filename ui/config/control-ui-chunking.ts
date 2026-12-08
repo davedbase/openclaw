@@ -76,6 +76,14 @@ function moduleIdIncludesPackage(id: string, packageName: string): boolean {
 
 export const controlUiLocaleConfigHintsChunkPrefix = "locale-config-hints-";
 
+function isSolidRuntimeModule(id: string): boolean {
+  return (
+    moduleIdIncludesPackage(id, "solid-js") ||
+    moduleIdIncludesPackage(id, "@solidjs/signals") ||
+    moduleIdIncludesPackage(id, "@solidjs/web")
+  );
+}
+
 export function controlUiStableChunkName(id: string): string | undefined {
   const normalized = normalizeModuleId(id);
 
@@ -551,11 +559,7 @@ export function controlUiStableChunkName(id: string): string | undefined {
       return "session-snapshot-database";
   }
 
-  if (
-    moduleIdIncludesPackage(id, "solid-js") ||
-    moduleIdIncludesPackage(id, "@solidjs/signals") ||
-    moduleIdIncludesPackage(id, "@solidjs/web")
-  ) {
+  if (isSolidRuntimeModule(id)) {
     // Keep Solid's eager initializers out of route groups, with one compression dictionary.
     return "solid-runtime";
   }
@@ -626,6 +630,14 @@ export function createControlUiCodeSplitting(options: { includeBootGroups?: bool
   return {
     includeDependenciesRecursively: false,
     groups: [
+      {
+        // The connection entry captures its static graph recursively. Claim Solid first so a
+        // type-only or tree-shaken edge (e.g. @solid-primitives/i18n's DEV import) cannot pull
+        // the Solid runtime into the startup chunk.
+        name: "solid-runtime",
+        test: (id: string) => isSolidRuntimeModule(id),
+        priority: 22,
+      },
       {
         name: "control-ui-connection",
         test: (id: string) => controlUiBootManifestKey(id) === "ui/src/main.ts",

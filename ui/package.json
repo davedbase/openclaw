@@ -35,6 +35,7 @@
     "@openclaw/workboard-contract": "workspace:*",
     "@panzoom/panzoom": "4.6.2",
     "@solid-primitives/event-listener": "3.0.0",
+    "@solid-primitives/i18n": "3.0.1",
     "@solid-primitives/intersection-observer": "3.0.0",
     "@solid-primitives/media": "4.0.0",
     "@solid-primitives/mutation-observer": "3.0.1",
