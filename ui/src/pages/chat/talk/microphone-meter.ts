@@ -1,4 +1,3 @@
-import { observeDocumentRootAttributes } from "../../../lib/reactive/document-root-attributes.ts";
 import { listen } from "../../../lib/reactive/listener.ts";
 import { observeIntersection, observeResize } from "../../../lib/reactive/observers.ts";
 import { subscribeDocumentVisibility } from "../../../lib/reactive/platform.ts";
@@ -185,6 +184,12 @@ export function createMicrophoneMeter(
       schedule();
     }
   };
+  // The meter is created after settle, so it owns a plain observer, not a reactive one.
+  const themeObserver = new MutationObserver(refresh);
+  themeObserver.observe(document.documentElement, {
+    attributes: true,
+    attributeFilter: ["data-theme", "data-theme-mode", "style"],
+  });
   // Readiness belongs to this canvas, so retiring a keyed predecessor cannot
   // hide its successor. The host stays in place.
   const stops = [
@@ -202,7 +207,7 @@ export function createMicrophoneMeter(
       intersects = entries.some((entry) => entry.isIntersecting);
       syncVisibility();
     }),
-    observeDocumentRootAttributes(document, ["data-theme", "data-theme-mode", "style"], refresh),
+    () => themeObserver.disconnect(),
     () => stopResolution?.(),
   ];
   observeResolution();

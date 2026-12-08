@@ -1,4 +1,6 @@
 import type { RouteLocation } from "@openclaw/uirouter";
+import { createMutationObserver } from "@solid-primitives/mutation-observer";
+import { makeTimer } from "@solid-primitives/timer";
 import { createMemo, onSettled } from "solid-js";
 import {
   findControlUiSetting,
@@ -41,16 +43,18 @@ export function SettingsTargetArrival(props: {
   router: ApplicationContext["router"];
   host: () => HTMLElement | undefined;
 }): null {
+  let pending: ReturnType<typeof createPendingSettingsTarget> | undefined;
+  // Rows that depend on Gateway reads render after the route does.
+  const [observe, observer] = createMutationObserver([], () => pending?.commit());
   onSettled(() => {
     const root = props.host();
     // The route outlet mounts before Settings content; without it there is nothing to watch.
     if (!root) {
       return () => {};
     }
-    const pending = createPendingSettingsTarget(() => root);
-    // Rows that depend on Gateway reads render after the route does.
-    const observer = new MutationObserver(() => pending.commit());
-    let timer: ReturnType<typeof setTimeout> | undefined;
+    const target = createPendingSettingsTarget(() => root);
+    pending = target;
+    let stopTimer: (() => void) | undefined;
     let previous: RouteLocation | undefined;
     const follow = () => {
       const next = props.router.getState().location;
@@ -59,26 +63,31 @@ export function SettingsTargetArrival(props: {
         return;
       }
       previous = next;
-      observer.disconnect();
-      clearTimeout(timer);
+      observer.stop();
+      stopTimer?.();
       const targetId = decodeTarget(next.hash);
-      pending.request(targetId);
+      target.request(targetId);
       if (targetId) {
-        pending.commit();
-        observer.observe(root, { childList: true, subtree: true, attributeFilter: ["id"] });
-        timer = setTimeout(() => {
-          observer.disconnect();
-          pending.stopWaiting();
-        }, TARGET_WAIT_MS);
+        target.commit();
+        observe(root, { childList: true, subtree: true, attributeFilter: ["id"] });
+        stopTimer = makeTimer(
+          () => {
+            observer.stop();
+            target.stopWaiting();
+          },
+          TARGET_WAIT_MS,
+          setTimeout,
+        );
       }
     };
     follow();
     const stopRoute = props.router.subscribe(follow);
     return () => {
       stopRoute();
-      observer.disconnect();
-      clearTimeout(timer);
-      pending.dispose();
+      observer.stop();
+      stopTimer?.();
+      pending = undefined;
+      target.dispose();
     };
   });
   return null;

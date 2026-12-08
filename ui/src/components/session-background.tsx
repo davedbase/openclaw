@@ -1,3 +1,4 @@
+import { createMutationObserver } from "@solid-primitives/mutation-observer";
 import { createEffect, createMemo, createSignal, onSettled } from "solid-js";
 import {
   DEFAULT_BACKGROUND_PREFERENCE,
@@ -7,7 +8,6 @@ import { subscribeBrowserAuthRestored } from "../app/browser-http.ts";
 import type { ApplicationContext } from "../app/context.ts";
 import { resolveProfileAppearancePrefs } from "../app/server-prefs-profile.ts";
 import { useOptionalApplication } from "../lib/reactive/context.ts";
-import { observeDocumentRootAttributes } from "../lib/reactive/document-root-attributes.ts";
 import { listen } from "../lib/reactive/listener.ts";
 import { projectSource } from "../lib/reactive/projection.ts";
 import "../styles/session-background.css";
@@ -241,12 +241,15 @@ export function SessionBackgroundContent(
       }
     }),
   );
+  createMutationObserver(
+    () => host.ownerDocument.documentElement,
+    {
+      attributes: true,
+      attributeFilter: ["data-theme", "data-theme-mode", "data-theme-background"],
+    },
+    notify,
+  );
   onSettled(() => {
-    const stopTheme = observeDocumentRootAttributes(
-      host.ownerDocument,
-      ["data-theme", "data-theme-mode", "data-theme-background"],
-      notify,
-    );
     const stopAccessibility =
       accessibility &&
       listen(accessibility, "change", () => {
@@ -260,7 +263,6 @@ export function SessionBackgroundContent(
       }
     });
     return () => {
-      stopTheme();
       stopAccessibility?.();
       releasePanePhoto(request);
       request = null;

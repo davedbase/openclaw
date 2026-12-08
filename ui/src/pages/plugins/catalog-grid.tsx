@@ -1,3 +1,4 @@
+import { createMutationObserver } from "@solid-primitives/mutation-observer";
 import type { JSX } from "@solidjs/web";
 import {
   defaultRangeExtractor,
@@ -9,7 +10,6 @@ import {
 } from "@tanstack/virtual-core";
 import { createMemo, createSignal, For, onSettled, type Accessor } from "solid-js";
 import { cancelLayout, scheduleLayout } from "../../lib/layout-frame.ts";
-import { observeDocumentRootAttributes } from "../../lib/reactive/document-root-attributes.ts";
 import { createLayoutMeasurement } from "../../lib/reactive/layout-measurement.ts";
 import { observeResize } from "../../lib/reactive/observers.ts";
 
@@ -171,18 +171,21 @@ export function PluginCatalogGrid<T extends { id: string }>(props: {
     }
     publish();
   };
+  // A settling template can still belong to an inert document before adoption, so the
+  // observed root is read when observation starts.
+  createMutationObserver(
+    () => document.documentElement,
+    {
+      attributes: true,
+      attributeFilter: ["class", "style", "data-theme", "data-theme-id", "data-theme-mode"],
+    },
+    () => measure(),
+  );
   onSettled(() => {
     const { _didMount: mountVirtualizer } = virtualizer;
     const release = mountVirtualizer();
-    // A settling template can still belong to an inert document before adoption.
-    const stopStyles = observeDocumentRootAttributes(
-      document,
-      ["class", "style", "data-theme", "data-theme-id", "data-theme-mode"],
-      measure,
-    );
     return () => {
       cancelLayout(rowSizeKey);
-      stopStyles();
       release();
     };
   });

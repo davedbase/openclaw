@@ -1,3 +1,4 @@
+import { createMutationObserver } from "@solid-primitives/mutation-observer";
 import { createEffect, onSettled } from "solid-js";
 import { cancelLayout, scheduleLayout } from "../layout-frame.ts";
 import { observeFontLoading } from "./font-loading.ts";
@@ -62,6 +63,14 @@ export function createLayoutMeasurement<T>(
       schedule();
     }
   };
+  const mutations = options.mutations;
+  if (mutations) {
+    createMutationObserver(
+      () => [mutations()],
+      { childList: true, characterData: true, subtree: true },
+      schedule,
+    );
+  }
   createEffect(changed, (value) => {
     invalidation = value;
     if (value !== undefined) {
@@ -72,14 +81,6 @@ export function createLayoutMeasurement<T>(
     ready = true;
     // Font metrics can settle without resizing the measured viewport.
     const stopFonts = options.fonts ? observeFontLoading(document.fonts, schedule) : undefined;
-    const mutationObserver = options.mutations ? new MutationObserver(schedule) : undefined;
-    if (mutationObserver && options.mutations) {
-      mutationObserver.observe(options.mutations(), {
-        childList: true,
-        characterData: true,
-        subtree: true,
-      });
-    }
     commitChange();
     return () => {
       ready = false;
@@ -89,7 +90,6 @@ export function createLayoutMeasurement<T>(
         release();
       }
       observed.clear();
-      mutationObserver?.disconnect();
     };
   });
   return schedule;

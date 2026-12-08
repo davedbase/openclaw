@@ -1,5 +1,5 @@
+import { createMutationObserver } from "@solid-primitives/mutation-observer";
 import { createEffect, createMemo, createSignal, isPending, onSettled } from "solid-js";
-import { observeDocumentRootAttributes } from "../lib/reactive/document-root-attributes.ts";
 import { createIntersectionObserver } from "../lib/reactive/observers.ts";
 import { createDocumentVisibility, createMediaQuery } from "../lib/reactive/platform.ts";
 import { themeBrandingProjection } from "../lib/reactive/theme-branding.ts";
@@ -142,18 +142,15 @@ defineSolidBridge<Props>(
         syncPlayback();
       },
     );
+    createMutationObserver(
+      () => document.documentElement,
+      { attributes: true, attributeFilter: ["data-theme-mode", "data-theme-mascot"] },
+      () => setThemeRevision((value) => value + 1),
+    );
     onSettled(() => {
-      const stopTheme = observeDocumentRootAttributes(
-        document,
-        ["data-theme-mode", "data-theme-mascot"],
-        () => setThemeRevision((value) => value + 1),
-      );
       draw(performance.now() / 1_000);
       syncPlayback();
-      return () => {
-        stopTheme();
-        stopAnimation();
-      };
+      return stopAnimation;
     });
     return (
       <>
