@@ -1,26 +1,29 @@
+import { createVisibilityObserver } from "@solid-primitives/intersection-observer";
 import type { JSX } from "@solidjs/web";
-import { createMemo, createSignal, createUniqueId, For, Show, useContext } from "solid-js";
+import {
+  createMemo,
+  createSignal,
+  createUniqueId,
+  For,
+  Show,
+  useContext,
+  createEffect,
+} from "solid-js";
 import { Icon } from "../../../components/solid/icon.tsx";
 import { Popover } from "../../../components/solid/popover.tsx";
 import { t } from "../../../lib/reactive/i18n.ts";
-import { createIntersectionObserver } from "../../../lib/reactive/observers.ts";
 import type { ChatModelAccountSection } from "./chat-model-account-control.ts";
 import { ChatModelSearchContext } from "./chat-model-picker-search.ts";
 import type { ModelPickerRowRenderer } from "./chat-model-picker-window.tsx";
 
 function AccountPageSentinel(props: { onVisible: () => void }) {
   const [sentinel, setSentinel] = createSignal<HTMLSpanElement>();
-  createIntersectionObserver(
-    () => {
-      const target = sentinel();
-      return target ? [target] : [];
-    },
-    (entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) {
-        props.onVisible();
-      }
-    },
-  );
+  const visible = createVisibilityObserver(sentinel, { initialValue: false });
+  createEffect(visible, (entered) => {
+    if (entered) {
+      props.onVisible();
+    }
+  });
   // Intersect just inside the last row so keyboard focus can reveal the sentinel too.
   return (
     <span

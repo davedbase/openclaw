@@ -1,8 +1,8 @@
-import { createSignal, flush } from "solid-js";
+import { createEffect, createSignal, flush } from "solid-js";
 import { afterEach, expect, it, onTestFinished, vi } from "vitest";
 import { collectGarbageForTest } from "../../test-helpers/garbage-collection.ts";
 import { mountSolid } from "../../test-helpers/mount-solid.ts";
-import { createIntersectionObserver, observeIntersection, observeResize } from "./observers.ts";
+import { createSettledTargets, observeIntersection, observeResize } from "./observers.ts";
 
 afterEach(() => vi.unstubAllGlobals());
 
@@ -31,15 +31,15 @@ function mockObserver(name = "ResizeObserver") {
   return instances;
 }
 
-it("waits for refs, rebinds IntersectionObserver targets and disconnects with the owner", () => {
+it("settled targets wait for refs, rebind and disconnect with the owner", () => {
   const instances = mockObserver("IntersectionObserver");
   let first!: HTMLDivElement;
   const second = document.createElement("div");
   const [targets, setTargets] = createSignal<readonly Element[]>();
   const view = mountSolid(() => {
-    createIntersectionObserver(
-      () => targets() ?? [first.closest("section") ?? first, second],
-      () => {},
+    createEffect(
+      createSettledTargets(() => targets() ?? [first.closest("section") ?? first, second]),
+      (current) => (current.length ? observeIntersection(current, () => {}) : undefined),
     );
     return <div ref={(node) => (first = node)} />;
   });

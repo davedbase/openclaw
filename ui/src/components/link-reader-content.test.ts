@@ -85,14 +85,18 @@ describe("link reader document content", () => {
     vi.stubGlobal(
       "IntersectionObserver",
       class {
-        constructor(callback: typeof deliver) {
-          deliver = callback;
-        }
+        constructor(private readonly callback: typeof deliver) {}
         observe(element: Element) {
           observed = element;
+          deliver = this.callback;
         }
-        unobserve() {}
-        disconnect() {}
+        // A retired observer no longer delivers entries.
+        unobserve() {
+          deliver = () => {};
+        }
+        disconnect() {
+          deliver = () => {};
+        }
       },
     );
     onTestFinished(() => {

@@ -1,3 +1,4 @@
+import { createViewportObserver } from "@solid-primitives/intersection-observer";
 import {
   action,
   createMemo,
@@ -20,7 +21,6 @@ import {
   SettingsSegmented,
 } from "../../components/solid/settings-ui.tsx";
 import { t } from "../../lib/reactive/i18n.ts";
-import { createIntersectionObserver } from "../../lib/reactive/observers.ts";
 import { createSettingsTargetReveal } from "../../lib/reactive/settings-target-arrival.ts";
 import { resolveScrollBehavior } from "../../lib/scroll-behavior.ts";
 import { AppearanceBackground } from "./appearance-background.tsx";
@@ -139,17 +139,12 @@ function ThemeCardVisual(props: {
 }
 export function AppearanceSection(props: ConfigProps) {
   let customThemeImportInput: HTMLInputElement | undefined;
-  let sidebar!: HTMLElement;
-  let sessionSources!: HTMLElement;
-  createIntersectionObserver(
-    () => [sidebar, sessionSources],
-    (entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) {
-        props.onAppearanceDataNeeded?.();
-      }
-    },
-    { rootMargin: "400px 0px" },
-  );
+  const [observeNearby] = createViewportObserver({ rootMargin: "400px 0px" });
+  const loadWhenNearby = observeNearby((entry) => {
+    if (entry.isIntersecting) {
+      props.onAppearanceDataNeeded?.();
+    }
+  });
   const [importing, setImporting] = createOptimistic(false, { equals: false });
   // Pending work belongs to the action; terminal receipts feed the error region.
   const importResult = createMemo(() => props.customThemeImportCompletion);
@@ -597,8 +592,8 @@ export function AppearanceSection(props: ConfigProps) {
       <AppearanceBackground />
       <ChatPreferencesSection {...props} />
       <MediaDevicesSection {...props} />
-      <SidebarPreferencesSection {...props} sectionRef={(element) => (sidebar = element)} />
-      <SessionSources {...props} sectionRef={(element) => (sessionSources = element)} />
+      <SidebarPreferencesSection {...props} sectionRef={loadWhenNearby} />
+      <SessionSources {...props} sectionRef={loadWhenNearby} />
       <LobsterPetSection {...props} />
     </SettingsPage>
   );

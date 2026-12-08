@@ -1,9 +1,9 @@
+import { createVisibilityObserver } from "@solid-primitives/intersection-observer";
 import { createResizeObserver } from "@solid-primitives/resize-observer";
 import { createMemo, createSignal, lazy, Show, useContext } from "solid-js";
 import type { PluginInlineViewBlock } from "../../../src/shared/plugin-inline-view.js";
 import { useOptionalApplication } from "../lib/reactive/context.ts";
 import { t } from "../lib/reactive/i18n.ts";
-import { createIntersectionObserver } from "../lib/reactive/observers.ts";
 import { sharedPluginsProjection } from "../lib/reactive/shared-application-projections.ts";
 import { ContentPresentation } from "../lib/solid/presentation.ts";
 import { CustomPluginUiDisabled } from "./control-ui-disabled.solid.tsx";
@@ -30,21 +30,13 @@ export function PluginInlineView(props: {
 }) {
   const app = useOptionalApplication();
   const runtime = app?.plugins ? sharedPluginsProjection(app.plugins) : undefined;
-  const [near, setNear] = createSignal(false);
   const [height, setHeight] = createSignal(160);
   const contentPresented = useContext(ContentPresentation);
   // Retained rows can hide and resume without changing their prepared props.
   const active = () => near() && props.presented !== false && contentPresented();
   const [root, setRoot] = createSignal<HTMLDivElement>();
-  createIntersectionObserver(
-    () => {
-      const element = root();
-      return element ? [element] : [];
-    },
-    // Scrolling can queue offscreen and onscreen entries in one native delivery.
-    (entries) => setNear(entries.at(-1)?.isIntersecting === true),
-    { rootMargin: "400px 0px" },
-  );
+  // Scrolling can queue offscreen and onscreen entries; the last delivery wins.
+  const near = createVisibilityObserver(root, { initialValue: false, rootMargin: "400px 0px" });
   createResizeObserver(root, (rect) => {
     if (active() && rect.height > 0) {
       setHeight(rect.height);

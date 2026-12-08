@@ -1,3 +1,4 @@
+import { createVisibilityObserver } from "@solid-primitives/intersection-observer";
 import { createErrorBoundary } from "@solidjs/signals";
 import type { JSX as SolidJSX } from "@solidjs/web";
 import {
@@ -25,7 +26,6 @@ import { formatUiError } from "../../lib/format-error.ts";
 import { projectGateway } from "../../lib/reactive/application.ts";
 import { useOptionalApplication } from "../../lib/reactive/context.ts";
 import { registerEnglishCatalog, t } from "../../lib/reactive/i18n.ts";
-import { createIntersectionObserver } from "../../lib/reactive/observers.ts";
 import { projectOwner } from "../../lib/reactive/projection.ts";
 import { sharedPluginsProjection } from "../../lib/reactive/shared-application-projections.ts";
 import { defineSolidBridge, type SolidBridgeElement } from "../../lib/solid-bridge.ts";
@@ -192,21 +192,19 @@ function BoardWidgetCellContent(
   const layoutWidget = () => props.layoutPreview ?? props.widget;
   const fixedReport = () =>
     props.widget?.heightMode === "fixed" && contribution()?.kind === "session:report";
-  const [reportEntered, setReportEntered] = createSignal(false);
+  const reportVisible = createVisibilityObserver(
+    () => (reportEntered() ? undefined : widgetRoot()),
+    { initialValue: false, rootMargin: "300px" },
+  );
+  // Latch: once a fixed report comes near, keep its content admitted.
+  const reportEntered = createMemo<boolean>(
+    (entered = false) => entered || (fixedReport() && reportVisible()),
+  );
   const needsGrantNotice = () =>
     props.widget?.grantState === "pending" || props.widget?.grantState === "rejected";
   // Fixed reports reserve their full height. Keep their shells ready for scroll,
   // but admit heavy report content only nearby and retain it across tab switches.
   // Observe the card because the display:contents host has no intersection box.
-  createIntersectionObserver(
-    () => (fixedReport() && !reportEntered() && widgetRoot() ? [widgetRoot()!] : []),
-    (entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) {
-        setReportEntered(true);
-      }
-    },
-    { rootMargin: "300px" },
-  );
 
   function runAction(run: () => Promise<void>, failureMessage?: string) {
     if (actionInFlight || props.busy) {

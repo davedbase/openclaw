@@ -1,12 +1,21 @@
 import { eventListener } from "@solid-primitives/event-listener";
-import { Errored, For, Loading, Show, createMemo, createSignal, latest } from "solid-js";
+import {
+  Errored,
+  For,
+  Loading,
+  Show,
+  createMemo,
+  createSignal,
+  latest,
+  createEffect,
+} from "solid-js";
 import { SESSION_COMMUNICATION_MODES } from "../../../packages/gateway-protocol/src/session-communication.js";
 import { foldSearchCase } from "../../../src/shared/search-case.js";
 import { registerSessionMenuEnglish } from "../i18n/locales/en-session-menu.ts";
 import { registerSessionPeopleEnglish } from "../i18n/locales/en-session-people.ts";
 import { formatUiError } from "../lib/format-error.ts";
 import { t } from "../lib/reactive/i18n.ts";
-import { createIntersectionObserver } from "../lib/reactive/observers.ts";
+import { createSettledTargets, observeIntersection } from "../lib/reactive/observers.ts";
 import { sessionOwnerInitials, type SessionOwnerOption } from "../lib/session-owner.ts";
 import type {
   SessionMenuActions,
@@ -25,14 +34,21 @@ registerSessionPeopleEnglish();
 function AssignmentAvatar(props: { owner: SessionOwnerOption }) {
   let slot!: HTMLSpanElement;
   const [nearby, setNearby] = createSignal(typeof IntersectionObserver === "undefined");
-  createIntersectionObserver(
-    () => (nearby() ? [] : [slot]),
-    (entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) {
-        setNearby(true);
-      }
-    },
-    { scrollMargin: "64px 0px" },
+  // Rows share one pooled native observer; each releases its target once revealed.
+  createEffect(
+    createSettledTargets(() => (nearby() ? [] : [slot])),
+    (targets) =>
+      targets.length
+        ? observeIntersection(
+            targets,
+            (entries) => {
+              if (entries.some((entry) => entry.isIntersecting)) {
+                setNearby(true);
+              }
+            },
+            { scrollMargin: "64px 0px" },
+          )
+        : undefined,
   );
   return (
     <span class="session-menu__avatar" aria-hidden="true" ref={(element) => (slot = element)}>

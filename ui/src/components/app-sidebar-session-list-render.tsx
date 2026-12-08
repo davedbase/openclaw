@@ -1,3 +1,4 @@
+import { createVisibilityObserver } from "@solid-primitives/intersection-observer";
 import { makePausableTimer } from "@solid-primitives/timer";
 import type { JSX } from "@solidjs/web";
 import { createEffect, createMemo, createSignal, For, onCleanup, Show } from "solid-js";
@@ -8,7 +9,6 @@ import {
   projectPresenceViewers,
 } from "../lib/presence-users.ts";
 import { t } from "../lib/reactive/i18n.ts";
-import { createIntersectionObserver } from "../lib/reactive/observers.ts";
 import { readVisibleTime } from "../lib/reactive/visible-clock.ts";
 import { nextSessionSnoozeWakeAt } from "../lib/sessions/session-snooze.ts";
 import type { SessionCatalogGroupsRenderer } from "./app-sidebar-session-catalog-render.tsx";
@@ -40,22 +40,17 @@ function RosterLoadMore(props: {
   // so they keep the explicit button. The flat list mostly appends; when
   // Created order or catalog sections put a page above the fold, this still
   // loads at most one page per entry into view.
-  createIntersectionObserver(
-    () => {
-      const target = button();
-      return target ? [target] : [];
-    },
-    (entries) => {
-      const host = props.host;
-      if (
-        host.effectiveSessionsGrouping() === "none" &&
-        host.effectiveSessionSortMode() !== "people" &&
-        entries.some((entry) => entry.isIntersecting)
-      ) {
-        void host.loadMoreSidebarSessions();
-      }
-    },
-  );
+  const visible = createVisibilityObserver(button, { initialValue: false });
+  createEffect(visible, (entered) => {
+    const host = props.host;
+    if (
+      entered &&
+      host.effectiveSessionsGrouping() === "none" &&
+      host.effectiveSessionSortMode() !== "people"
+    ) {
+      void host.loadMoreSidebarSessions();
+    }
+  });
   return (
     <Show when={props.hasMore}>
       <div class="sidebar-session-pagination sidebar-session-pagination--roster">

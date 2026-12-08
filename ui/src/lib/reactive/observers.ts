@@ -1,6 +1,6 @@
 /// <reference lib="es2024.collection" />
 
-import { createEffect, createMemo, createSignal, onSettled } from "solid-js";
+import { createMemo, createSignal, onSettled } from "solid-js";
 
 type ObserverTargets = readonly Element[];
 
@@ -194,18 +194,4 @@ export function createSettledTargets<T extends Element>(
   return createMemo(() =>
     mounted() ? targets().filter((target): target is T => Boolean(target)) : [],
   );
-}
-
-/** Intersection policy stays with the caller; this primitive owns only observation lifetime. */
-export function createIntersectionObserver(
-  targets: () => ObserverTargets,
-  callback: IntersectionObserverCallback,
-  options?: IntersectionObserverInit,
-) {
-  createEffect(createSettledTargets(targets), (current) => {
-    if (current.length === 0) {
-      return undefined;
-    }
-    return observeIntersection(current, callback, options);
-  });
 }

@@ -1,6 +1,6 @@
+import { makeIntersectionObserver } from "@solid-primitives/intersection-observer";
 import { createMutationObserver } from "@solid-primitives/mutation-observer";
 import { createEffect, createMemo, createSignal, isPending, onSettled } from "solid-js";
-import { createIntersectionObserver } from "../lib/reactive/observers.ts";
 import { createDocumentVisibility, createMediaQuery } from "../lib/reactive/platform.ts";
 import { themeBrandingProjection } from "../lib/reactive/theme-branding.ts";
 import { defineSolidBridge } from "../lib/solid-bridge.ts";
@@ -135,13 +135,11 @@ defineSolidBridge<Props>(
         syncPlayback();
       },
     );
-    createIntersectionObserver(
-      () => [host],
-      (entries) => {
-        visible = entries.some((entry) => entry.isIntersecting);
-        syncPlayback();
-      },
-    );
+    // Playback follows each native delivery synchronously.
+    makeIntersectionObserver([host], (entries) => {
+      visible = entries.some((entry) => entry.isIntersecting);
+      syncPlayback();
+    });
     createMutationObserver(
       () => document.documentElement,
       { attributes: true, attributeFilter: ["data-theme-mode", "data-theme-mascot"] },

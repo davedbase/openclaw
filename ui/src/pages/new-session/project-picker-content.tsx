@@ -11,6 +11,7 @@ import {
   refresh,
   Show,
   useContext,
+  createEffect,
 } from "solid-js";
 import type { ProjectRecord } from "../../../../packages/gateway-protocol/src/index.js";
 import { foldSearchCase } from "../../../../src/shared/search-case.js";
@@ -24,7 +25,7 @@ import { isComposingKeyboardEvent, recordCompositionEnd } from "../../lib/ime.ts
 import { handleNavigationClick } from "../../lib/navigation-click.ts";
 import { pathDisplayName } from "../../lib/path-display.ts";
 import { t } from "../../lib/reactive/i18n.ts";
-import { createIntersectionObserver } from "../../lib/reactive/observers.ts";
+import { createSettledTargets, observeIntersection } from "../../lib/reactive/observers.ts";
 import { SessionMenuItem } from "./cloud-target-view.tsx";
 import { findBrowsableDeviceFolderHost } from "./device-placement.ts";
 import type { BrowserProjectRegistration } from "./draft-place-browser.ts";
@@ -41,13 +42,17 @@ import { ProjectIcon } from "./project-icon.tsx";
 function ProjectRowIcon(props: Parameters<typeof ProjectIcon>[0]) {
   const [visible, setVisible] = createSignal(typeof IntersectionObserver === "undefined");
   let glyph!: HTMLSpanElement;
-  createIntersectionObserver(
-    () => (visible() ? [] : [glyph]),
-    (entries) => {
-      if (entries.some((entry) => entry.isIntersecting)) {
-        setVisible(true);
-      }
-    },
+  // Rows share one pooled native observer; each releases its target once revealed.
+  createEffect(
+    createSettledTargets(() => (visible() ? [] : [glyph])),
+    (targets) =>
+      targets.length
+        ? observeIntersection(targets, (entries) => {
+            if (entries.some((entry) => entry.isIntersecting)) {
+              setVisible(true);
+            }
+          })
+        : undefined,
   );
   return (
     <span
