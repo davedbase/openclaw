@@ -142,9 +142,7 @@ it("orders selection, veto, synchronous phases and same-ID host replacement with
   newSurface.dispatchEvent(new CustomEvent("overlay-show", { bubbles: true, cancelable: true }));
   newSurface.setAttribute("data-phase", "opening");
   newSurface.setAttribute("data-phase", "open");
-  pane
-    .querySelector(".oc-menu-trigger")!
-    .dispatchEvent(new MouseEvent("click", { bubbles: true }));
+  pane.querySelector(".oc-menu-trigger")!.dispatchEvent(new MouseEvent("click", { bubbles: true }));
   await Promise.resolve();
 
   const facts = observation.read();

@@ -282,7 +282,7 @@ export function PickerContent<Option extends PickerOption>(props: {
     // Repeating one key cycles its matches; a single key skips the current row.
     const search = typed + keys;
     const prefix = (
-      search.length > 1 && [...search].every((char) => char === search[0]) ? search[0]! : search
+      search.length > 1 && search === search[0]!.repeat(search.length) ? search[0]! : search
     ).toLowerCase();
     const current = active();
     const enabled = rows().filter((option) => !option.disabled);

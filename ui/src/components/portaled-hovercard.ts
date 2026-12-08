@@ -103,7 +103,7 @@ export function createPortaledHovercardOwner(
     portal.scheduleClose();
   }
 
-  // Zag's submenu corridor: the apex, then the card's corners from its near edge.
+  // Submenu-style aim corridor: the apex, then the card's corners from its near edge.
   function aimsAtCard(current: HovercardAim, event: PointerEvent): boolean {
     const card = portal.card;
     if (!card) {
