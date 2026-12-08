@@ -78,7 +78,7 @@ export class ProfileState {
   identityRequestId = 0;
   identityScope = {};
   presentationLifetime = Promise.withResolvers<void>();
-  identityReceipt = { result: Promise.resolve() };
+  identityReceipt: { result: Promise<void> | undefined } = { result: Promise.resolve() };
   hello: ApplicationGatewaySnapshot["hello"] | undefined;
 
   constructor(
@@ -140,7 +140,9 @@ export class ProfileState {
       this.retirePresentation();
       this.identityRequestId += 1;
       this.identityScope = {};
-      this.identityReceipt = { result: Promise.resolve() };
+      // Retire synchronously: a fresh resolved promise would open an async flight
+      // that holds every view() reader until it lands.
+      this.identityReceipt = { result: undefined };
       this.identityLoading = false;
       this.identityBusy = null;
       this.avatarPreview = null;
