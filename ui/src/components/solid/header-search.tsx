@@ -140,7 +140,9 @@ export function HeaderSearch(props: HeaderSearchProps) {
   let root!: HTMLDivElement;
   let input!: HTMLInputElement;
   // A phone sheet holds its full height while the on-screen keyboard is up.
-  const [focused, setFocused] = createSignal(false);
+  // Mirrors native focus; removing the focused field during teardown dispatches
+  // focusout synchronously inside disposal.
+  const [focused, setFocused] = createSignal(false, { ownedWrite: true });
   const focusInput = () => {
     input.focus({ preventScroll: true });
     input.setSelectionRange(input.value.length, input.value.length);

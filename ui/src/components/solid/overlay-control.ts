@@ -1,5 +1,5 @@
 import { insert, type JSX } from "@solidjs/web";
-import { createEffect, createRoot, getOwner, onCleanup, runWithOwner } from "solid-js";
+import { createEffect, createRoot, getOwner, onCleanup, onSettled, runWithOwner } from "solid-js";
 import { listen } from "../../lib/reactive/listener.ts";
 import type { Overlay } from "../overlay-lifecycle.ts";
 
@@ -42,7 +42,18 @@ export function useOverlayControl(
       }
     },
   );
-  onCleanup(() => overlay.dispose());
+  // Disposal publishes a final close that subscribers may write from, so it
+  // runs as a returned cleanup. Before settlement nothing has subscribed.
+  let settled = false;
+  onSettled(() => {
+    settled = true;
+    return () => overlay.dispose();
+  });
+  onCleanup(() => {
+    if (!settled) {
+      overlay.dispose();
+    }
+  });
   const connect = (onConnect: () => void, onOpen?: (open: boolean) => void) => {
     mounted = true;
     // Deliver each accepted transition to policy callbacks before publishing onOpenChange.

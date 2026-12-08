@@ -7,7 +7,7 @@ their actual external resource and lifecycle. Each row below describes a smell,
 its replacement, and the exception that justifies keeping it. Measure the touched production files before
 and after, and report the counts in the PR.
 
-The installed `solid-js/CHEATSHEET.md` (rc.18) is the API contract. Its
+The installed `solid-js/CHEATSHEET.md` is the API contract. Its
 "What changed from 1.x" list is required reading before the first edit: Solid 2
 is neither React nor Solid 1, and both priors produce plausible-looking bugs.
 
@@ -83,9 +83,10 @@ prod 'runWithOwner\(|getOwner\(' | wc -l
 On rc.16, a return-form object derivation can omit its seed; a provided seed
 must be a complete value, and array derivations still need `[]`. Refresh a
 derived store at its root, then read the nested value after settlement. A
-`Loading` reset uses a value (`on={id()}`), not an accessor. Teardown writes are
-now supported by Solid, but disposal still should not republish an owner's
-state merely to reset a view that is gone. See the [rc.16 notes](lessons.md#rc16-upgrade).
+`Loading` reset uses a value (`on={id()}`), not an accessor. A write during
+teardown belongs in a cleanup returned from `onSettled` or an effect, never in
+`onCleanup`; disposal still should not republish an owner's state merely to
+reset a view that is gone. See the [2.0 stable notes](lessons.md#20-stable-upgrade).
 
 An external lifecycle acknowledgement is different from a reactive copy.
 `BoardMcpAppContent` in `components/board/board-mcp-app-content.tsx` retains the

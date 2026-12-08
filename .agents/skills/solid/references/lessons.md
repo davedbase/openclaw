@@ -35,7 +35,6 @@ The [rc.14 changelog](https://github.com/solidjs/solid/blob/8d23a5a13b23f8bfd5f0
 
 The [rc.16 changelogs](https://github.com/solidjs/solid/tree/b0ad1df505b835058a4b3750ab37d6576bb18c01/packages) and shipped `CHEATSHEET.md` refine these contracts:
 
-- **Teardown writes are supported.** rc.16 exempts cleanup callbacks from the dev owned-write restriction and fixes cleanup writes stranding later transactions. Use teardown to release resources rather than republish disposed view state.
 - **Object derivations may omit a seed.** `createStore(fn)`, `createProjection(fn)`, and `createOptimisticStore(fn)` accept complete object answers without an invented `{}` seed. A provided seed must be a complete value; arrays still need `[]`.
 - **Deferred reads declare lag.** `createDeferred` suspends for its first answer, then keeps the previous answer during refetch without holding unrelated rendering. `isPending` still reports the refetch. Adopt only where stale presentation is intended.
 - **Held errors land with held values.** Until that commit, ordinary readers and `Errored` retain the previous frame; `latest` can expose the proposed error. `untrack` does not turn an unresolved read into a fallback.
@@ -55,7 +54,17 @@ The [rc.17 and rc.18 changelogs](https://github.com/solidjs/solid/tree/225014bf8
 - **Input warnings identify lost drafts.** `UNCOMMITTED_INPUT_OVERWRITTEN` names a binding overwriting an uncommitted DOM edit. Use a draft signal, `liveValue`, or a native default; write rejected edits back in the handler instead of setting `equals: false`.
 - **Synchronous DOM events have their own dev phase.** Focus/click/dialog events triggered by an effect no longer inherit its strict-read or primitive-creation diagnostics. Keep actual effect callbacks within the existing ownership rules.
 - **`from` owns a latest-value subscription.** `createMemo(() => from(source))` closes a callback subscription, Observable, or AsyncIterable on supersession/disposal. Subscription values coalesce; ordered domain events must retain their direct subscription. Prefer returning `from` directly rather than consuming it after an `await`, where the owner is lost.
-- **Vite deduplicates production runtimes.** next.51 deduplicates the three runtime packages in builds as well as dev. It no longer supplies a default `jsdom` test environment; every DOM test configuration must select its environment explicitly.
+- **Vite deduplicates production runtimes.** The Vite plugin deduplicates the three runtime packages in builds as well as dev. It supplies no default `jsdom` test environment; every DOM test configuration must select its environment explicitly.
+
+### 2.0 stable upgrade
+
+The [2.0.5 changelogs](https://github.com/solidjs/solid/tree/main/packages) refine these contracts:
+
+- **`onCleanup` writes are owned.** A setter, store setter, `refresh`, or action called from `onCleanup` throws `REACTIVE_WRITE_IN_OWNED_SCOPE` in dev. A cleanup returned from `onSettled` or an effect's apply phase may write. Release resources in `onCleanup`; return a cleanup when teardown must write.
+- **Handler expressions are strict reads.** Dev wraps a native handler expression that is not an identifier, inline function, or literal, such as `onClick={open() ? a : b}`, and reports `STRICT_READ_UNTRACKED` when it reads reactive state. Pass a stable function that reads current state when it runs.
+- **Ref callbacks run untracked.** Creating a memo, effect, or root inside a ref callback throws `PRIMITIVE_IN_EFFECT_CALLBACK`; `onCleanup` there throws `CLEANUP_IN_FORBIDDEN_SCOPE`. Create primitives in the ref factory and return cleanup from the registration.
+- **Frozen values in stores are tracked.** A store read of a frozen object or array returns a proxy, so identity checks against a frozen constant fail.
+- **Production owner counts changed.** Production lowers unkeyed `Show` to a ternary, providers no longer create an owner, and `For` returns `mapArray` directly. Retention and allocation measurements from earlier releases are not comparable.
 
 ## DOM ownership
 
