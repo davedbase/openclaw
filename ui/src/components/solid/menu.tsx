@@ -333,7 +333,6 @@ export function Menu(props: BranchProps): JSX.Element {
       menuRoot.request(false, "return");
     }
   };
-  onSettled(() => overlay.bindSurface(surface));
   const [kobalteOpen, setKobalteOpen] = createSignal(false);
   onSettled(() => overlay.subscribe(setKobalteOpen));
   const searchInput = () =>
@@ -343,13 +342,6 @@ export function Menu(props: BranchProps): JSX.Element {
         node.hasAttribute("data-search") &&
         node.closest('[role="menu"]') === overlay.surface,
     );
-  onSettled(() =>
-    registerMenuShortcuts(
-      overlay.surface,
-      () => ownRows().map((element) => ({ element, key: element.dataset.shortcut })),
-      searchInput,
-    ),
-  );
   const searchKeydown = eventListener([
     "keydown",
     (event: KeyboardEvent) => {
@@ -630,30 +622,6 @@ export function Menu(props: BranchProps): JSX.Element {
   const SubmenuButton = (attributes: JSX.ButtonHTMLAttributes<HTMLButtonElement>) => (
     <button {...attributes} type="button" disabled={props.disabled} />
   );
-  onSettled(() => {
-    const disconnectAnchor = anchor.connect();
-    let disconnectSpacing: (() => void) | undefined;
-    const disconnectControl = control.connect(
-      () =>
-        props.ref?.({
-          overlay,
-          open: () => overlay.request(true, "first"),
-          close: () => overlay.request(false, "return"),
-          focusFirst: () => focusItem("first"),
-          itemElements: ownItems,
-          itemElement: (id) => ownItems().find((item) => item.dataset.value === id),
-        }),
-      (open) => {
-        disconnectSpacing?.();
-        disconnectSpacing = open ? observeMenuSpacing(surface) : undefined;
-      },
-    );
-    return () => {
-      disconnectControl();
-      disconnectSpacing?.();
-      disconnectAnchor();
-    };
-  });
   const renderEntries = (entries: () => readonly MenuEntry[]): JSX.Element => (
     <For each={entries()} keyed={(entry) => entry.id}>
       {(entry) => {
@@ -945,6 +913,43 @@ export function Menu(props: BranchProps): JSX.Element {
       )}
     </PopperContext>
   );
+  // Kobalte renders the shell when its children are inserted, which can be after Menu's owner
+  // settles (a menu created as JSX and inserted later). Surface setup settles with the shell.
+  const SurfaceSetup = () => {
+    onSettled(() => overlay.bindSurface(surface));
+    onSettled(() =>
+      registerMenuShortcuts(
+        overlay.surface,
+        () => ownRows().map((element) => ({ element, key: element.dataset.shortcut })),
+        searchInput,
+      ),
+    );
+    onSettled(() => {
+      const disconnectAnchor = anchor.connect();
+      let disconnectSpacing: (() => void) | undefined;
+      const disconnectControl = control.connect(
+        () =>
+          props.ref?.({
+            overlay,
+            open: () => overlay.request(true, "first"),
+            close: () => overlay.request(false, "return"),
+            focusFirst: () => focusItem("first"),
+            itemElements: ownItems,
+            itemElement: (id) => ownItems().find((item) => item.dataset.value === id),
+          }),
+        (open) => {
+          disconnectSpacing?.();
+          disconnectSpacing = open ? observeMenuSpacing(surface) : undefined;
+        },
+      );
+      return () => {
+        disconnectControl();
+        disconnectSpacing?.();
+        disconnectAnchor();
+      };
+    });
+    return undefined;
+  };
   const shell = () => (
     <>
       <control.BodyOwner />
@@ -1073,6 +1078,7 @@ export function Menu(props: BranchProps): JSX.Element {
           {initialLazy ? undefined : content()}
         </div>
       </div>
+      <SurfaceSetup />
     </>
   );
   return (
