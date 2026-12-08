@@ -1,3 +1,4 @@
+import { createMediaQuery } from "@solid-primitives/media";
 import { createMemo, For, Show } from "solid-js";
 import type { SessionsListResult } from "../../api/types.ts";
 import { Icon } from "../../components/solid/icon.tsx";
@@ -12,7 +13,6 @@ import {
   type PresenceViewer,
 } from "../../lib/presence-users.ts";
 import { registerEnglishCatalog, getLocale, t } from "../../lib/reactive/i18n.ts";
-import { createMediaQuery } from "../../lib/reactive/platform.ts";
 import { ACTIVITY_PHONE_QUERY, type SessionActivityFilters } from "./session-activity.ts";
 
 registerEnglishCatalog(registerActivityEnglish);

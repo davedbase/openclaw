@@ -1,5 +1,6 @@
 import type { TranscriptSessionSummary } from "@openclaw/gateway-protocol";
 import { normalizeNullableString } from "@openclaw/normalization-core/string-coerce";
+import { createMediaQuery } from "@solid-primitives/media";
 import type { JSX } from "@solidjs/web";
 import {
   Errored,
@@ -27,7 +28,6 @@ import { isArchiveAccessDeniedError } from "../../lib/gateway-errors.ts";
 import { handleNavigationClick } from "../../lib/navigation-click.ts";
 import { t, registerEnglishCatalog } from "../../lib/reactive/i18n.ts";
 import { liveValue } from "../../lib/reactive/live-value.ts";
-import { createMediaQuery } from "../../lib/reactive/platform.ts";
 import { SETTINGS_SEARCH_TARGETS } from "../config/settings-targets.ts";
 import { MeetingSummary } from "./meeting-summary.tsx";
 import {
@@ -48,10 +48,7 @@ const PHONE_LAYOUT_QUERY =
   "(max-width: 768px), (max-width: 932px) and (max-height: 500px) and (orientation: landscape)";
 
 function createPhoneLayout() {
-  return createMediaQuery(
-    PHONE_LAYOUT_QUERY,
-    globalThis.matchMedia?.(PHONE_LAYOUT_QUERY).matches ?? false,
-  );
+  return createMediaQuery(PHONE_LAYOUT_QUERY);
 }
 
 function transcriptTime(value: string | null | undefined) {

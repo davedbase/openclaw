@@ -1,8 +1,9 @@
-/** @jsxImportSource @solidjs/web */
 import {
   normalizeWorkboardSessionsBoardSpec,
   type WorkboardSessionsBoardSpec,
 } from "@openclaw/workboard-contract";
+/** @jsxImportSource @solidjs/web */
+import { createMediaQuery } from "@solid-primitives/media";
 import {
   action,
   createMemo,
@@ -22,7 +23,6 @@ import { WorkboardBoardGlyph } from "../../components/workboard-board-glyph.tsx"
 import { workboardHost } from "../../host.ts";
 import { t } from "../../i18n/index.ts";
 import { formatUiError } from "../../lib/format-error.ts";
-import { listen } from "../../lib/listener.ts";
 import type { WorkboardBoardMetadata, WorkboardBoardSummary } from "../../lib/workboard/types.ts";
 import { boardAutomationLabel } from "./view-automation.tsx";
 import { ColumnEditor } from "./view-board-column-editor.tsx";
@@ -127,11 +127,9 @@ export function BoardModal(props: {
   onCancel: () => void;
   onChange: () => void;
 }) {
-  const phoneLayout = window.matchMedia(
+  const phone = createMediaQuery(
     "(max-width: 640px), (max-width: 932px) and (max-height: 500px) and (orientation: landscape)",
   );
-  const [phone, setPhone] = createSignal(phoneLayout.matches);
-  onSettled(() => listen(phoneLayout, "change", () => setPhone(phoneLayout.matches)));
   const initialActiveElement = document.activeElement;
   const initialReturnFocusTarget =
     initialActiveElement instanceof HTMLElement && initialActiveElement !== document.body

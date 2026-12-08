@@ -1,7 +1,8 @@
 import { makeIntersectionObserver } from "@solid-primitives/intersection-observer";
+import { createMediaQuery } from "@solid-primitives/media";
 import { createMutationObserver } from "@solid-primitives/mutation-observer";
 import { createEffect, createMemo, createSignal, isPending, onSettled } from "solid-js";
-import { createDocumentVisibility, createMediaQuery } from "../lib/reactive/platform.ts";
+import { createDocumentVisibility } from "../lib/reactive/platform.ts";
 import { themeBrandingProjection } from "../lib/reactive/theme-branding.ts";
 import { defineSolidBridge } from "../lib/solid-bridge.ts";
 import type { MascotAnimator } from "./mascot-animator.ts";

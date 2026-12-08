@@ -2,7 +2,6 @@ import { listen } from "../../../lib/reactive/listener.ts";
 import { observeIntersection, observeResize } from "../../../lib/reactive/observers.ts";
 
 export type MicrophoneMeterStatus = "listening" | "connecting" | "thinking";
-type MotionSource = { read(): boolean; subscribe(notify: (value: boolean) => void): () => void };
 const FRAME_INTERVAL = 1_000 / 30;
 // Listening is a timeline: every step the newest level enters on the right and
 // older levels slide left, so the strip shows recent speech across its width.
@@ -19,7 +18,7 @@ export function createMicrophoneMeter(
   host: HTMLElement,
   canvas: HTMLCanvasElement,
   status: MicrophoneMeterStatus,
-  reducedMotion: MotionSource,
+  reducedMotion: MediaQueryList,
 ) {
   const document = host.ownerDocument;
   const window = document.defaultView!;
@@ -46,7 +45,7 @@ export function createMicrophoneMeter(
   let lastDrawAt = -Infinity;
   let visible = document.visibilityState !== "hidden";
   let intersects = true;
-  let motionReduced = reducedMotion.read();
+  let motionReduced = reducedMotion.matches;
   let disposed = false;
   let painted = false;
   const presenting = () => !disposed && visible && intersects && !motionReduced && host.isConnected;
@@ -196,8 +195,8 @@ export function createMicrophoneMeter(
       visible = document.visibilityState !== "hidden";
       syncVisibility();
     }),
-    reducedMotion.subscribe((next) => {
-      motionReduced = next;
+    listen(reducedMotion, "change", () => {
+      motionReduced = reducedMotion.matches;
       refresh();
       syncVisibility();
     }),

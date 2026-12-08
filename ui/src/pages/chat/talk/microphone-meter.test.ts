@@ -66,17 +66,9 @@ function mount(status: "listening" | "thinking" = "listening", level = 0, noCont
   const canvas = document.createElement("canvas");
   host.append(canvas);
   document.body.append(host);
-  let motionReduced = false;
-  let notifyMotion = (_value: boolean) => {};
-  const meter = createMicrophoneMeter(host, canvas, status, {
-    read: () => motionReduced,
-    subscribe: (notify) => {
-      notifyMotion = notify;
-      return () => {
-        notifyMotion = () => {};
-      };
-    },
-  });
+  const reducedMotion = Object.assign(new EventTarget(), { matches: false });
+  // SAFETY: the meter reads only `matches` and the native change event.
+  const meter = createMicrophoneMeter(host, canvas, status, reducedMotion as MediaQueryList);
   meter.setLevel(level);
   observation.resize?.();
   return {
@@ -110,8 +102,8 @@ function mount(status: "listening" | "thinking" = "listening", level = 0, noCont
       observation.intersect?.([entry], {} as IntersectionObserver);
     },
     reduce(value: boolean) {
-      motionReduced = value;
-      notifyMotion(value);
+      reducedMotion.matches = value;
+      reducedMotion.dispatchEvent(new Event("change"));
     },
   };
 }

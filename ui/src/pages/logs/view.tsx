@@ -1,3 +1,4 @@
+import { createMediaQuery } from "@solid-primitives/media";
 import {
   elementScroll,
   observeElementOffset,
@@ -36,7 +37,6 @@ import { cancelLayout, scheduleLayout } from "../../lib/layout-frame.ts";
 import { getLocale, registerEnglishCatalog, t } from "../../lib/reactive/i18n.ts";
 import { createLayoutMeasurement } from "../../lib/reactive/layout-measurement.ts";
 import { listen } from "../../lib/reactive/listener.ts";
-import { createMediaQuery } from "../../lib/reactive/platform.ts";
 import { LOG_LEVELS, type LogEntry, type LogLevel } from "./log-lines.ts";
 
 registerEnglishCatalog(registerLogsEnglish);
@@ -98,10 +98,7 @@ function logSearchKey(value: string) {
 }
 
 export function LogsView(props: LogsProps) {
-  const phone = createMediaQuery(
-    PHONE_WIDTH_QUERY,
-    globalThis.matchMedia?.(PHONE_WIDTH_QUERY).matches ?? false,
-  );
+  const phone = createMediaQuery(PHONE_WIDTH_QUERY);
   const read = createMemo(() =>
     props.completion?.promise.then((result) => {
       if (result?.error) {

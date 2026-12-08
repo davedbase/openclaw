@@ -9,6 +9,7 @@
   "node_modules/@openclaw/uirouter/dist/index.js",
   "node_modules/@solid-primitives/event-listener/dist/eventListener.js",
   "node_modules/@solid-primitives/intersection-observer/dist/index.js",
+  "node_modules/@solid-primitives/media/dist/index.js",
   "node_modules/@solid-primitives/mutation-observer/dist/index.js",
   "node_modules/@solid-primitives/resize-observer/dist/index.js",
   "node_modules/@solid-primitives/rootless/dist/index.js",

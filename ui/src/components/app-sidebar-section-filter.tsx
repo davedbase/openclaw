@@ -1,6 +1,6 @@
+import { createMediaQuery } from "@solid-primitives/media";
 import { createSignal, For, Show } from "solid-js";
-import { isMobileNavLayout, mobileNavLayoutMediaQuery } from "../app/mobile-nav-layout.ts";
-import { createMediaQuery } from "../lib/reactive/platform.ts";
+import { mobileNavLayoutMediaQuery } from "../app/mobile-nav-layout.ts";
 import type { PickerFocusHandle } from "./select-picker-types.ts";
 import type { SidebarMenus } from "./sidebar-menus.tsx";
 import { SidebarSessionFilterPopover } from "./sidebar-session-filter-popover.tsx";
@@ -99,7 +99,7 @@ function SectionFilterPopover(props: {
 }) {
   const pickers = new Map<string, PickerFocusHandle>();
   let reset: HTMLButtonElement | undefined;
-  const sheet = createMediaQuery(mobileNavLayoutMediaQuery(), isMobileNavLayout());
+  const sheet = createMediaQuery(mobileNavLayoutMediaQuery());
   return (
     <SidebarSessionFilterPopover
       class="sidebar-session-sort-menu sidebar-people-filter-menu"

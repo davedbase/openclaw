@@ -1,3 +1,4 @@
+import { createMediaQuery } from "@solid-primitives/media";
 import { createMemo, Show } from "solid-js";
 import type { CronJob } from "../../api/types.ts";
 import { highlightCodeHtml } from "../../components/markdown-code-blocks.ts";
@@ -9,7 +10,6 @@ import { isCronJobRunning, resolveCronJobAttention } from "../../lib/cron-status
 import { jobToForm } from "../../lib/cron/form.ts";
 import { formatCronCadence } from "../../lib/presenter.ts";
 import { registerEnglishCatalog, t } from "../../lib/reactive/i18n.ts";
-import { createMediaQuery } from "../../lib/reactive/platform.ts";
 import { failedRunId } from "./route-model.ts";
 import { AttentionDetails } from "./view-attention.tsx";
 import {

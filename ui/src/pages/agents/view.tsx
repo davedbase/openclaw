@@ -1,3 +1,4 @@
+import { createMediaQuery } from "@solid-primitives/media";
 import {
   action,
   createMemo,
@@ -30,9 +31,9 @@ import {
 } from "../../components/solid/settings-ui.tsx";
 import { SettingsWorkspace } from "../../components/solid/settings-workspace.tsx";
 import { registerPluginManagementEnglish } from "../../i18n/locales/en-plugin-management.ts";
-import { registerRouteSubtitlesEnglish } from "../../i18n/locales/en-route-subtitles.ts";
 import "../../styles/agents.css";
 import "../../styles/sidebar-markdown.css";
+import { registerRouteSubtitlesEnglish } from "../../i18n/locales/en-route-subtitles.ts";
 import { registerSettingsEnglish } from "../../i18n/locales/en-settings.ts";
 import { buildAgentContext } from "../../lib/agents/display.ts";
 import { resolveAgentSettingsReadFailure } from "../../lib/agents/settings-access.ts";
@@ -40,7 +41,6 @@ import { currentConfigObject } from "../../lib/config/config-state-model.ts";
 import { formatUiError } from "../../lib/format-error.ts";
 import { handleNavigationClick } from "../../lib/navigation-click.ts";
 import { registerEnglishCatalog, t } from "../../lib/reactive/i18n.ts";
-import { createMediaQuery } from "../../lib/reactive/platform.ts";
 import { AgentsPageMenu } from "./agents-page-menu.tsx";
 import type { AgentsPageView } from "./agents-page-state.ts";
 import { AgentFiles } from "./panels-files.tsx";
@@ -136,10 +136,7 @@ export function Agents(props: AgentsProps) {
       defaultId(),
       props.agentIdentityById[props.selectedAgentId!] ?? null,
     );
-  const phone = createMediaQuery(
-    PHONE_WIDTH_QUERY,
-    globalThis.matchMedia?.(PHONE_WIDTH_QUERY).matches ?? false,
-  );
+  const phone = createMediaQuery(PHONE_WIDTH_QUERY);
   const pageMenu = () => (
     <AgentsPageMenu
       agentId={selectedAgent()?.id ?? null}

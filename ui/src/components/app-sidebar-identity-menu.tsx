@@ -1,3 +1,4 @@
+import { createMediaQuery } from "@solid-primitives/media";
 import type { JSX as SolidJSX } from "@solidjs/web";
 import { createMemo, onSettled } from "solid-js";
 import { titleForRoute, type NavigationRouteId } from "../app-navigation.ts";
@@ -10,7 +11,6 @@ import { KEYBOARD_SHORTCUT_COMBOS } from "../lib/keyboard-shortcut-contract.ts";
 import type { PresenceViewer } from "../lib/presence-users.ts";
 import { registerEnglishCatalog, t } from "../lib/reactive/i18n.ts";
 import { createLayoutMeasurement } from "../lib/reactive/layout-measurement.ts";
-import { createMediaQuery } from "../lib/reactive/platform.ts";
 import { requestDebugOverlayToggle } from "../pages/debug/debug-overlay-contract.ts";
 import { SidebarDropdown, renderSidebarMenuAction } from "./app-sidebar-dropdown.tsx";
 import { SidebarBuildChip } from "./sidebar-build-chip.tsx";

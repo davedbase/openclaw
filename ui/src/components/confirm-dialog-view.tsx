@@ -1,7 +1,7 @@
+import { createMediaQuery } from "@solid-primitives/media";
 import { createSignal, For, untrack } from "solid-js";
 import { t } from "../lib/reactive/i18n.ts";
 import { createPendingFocus } from "../lib/reactive/pending-focus.ts";
-import { createMediaQuery } from "../lib/reactive/platform.ts";
 import type {
   ConfirmDialogChoice,
   ConfirmDialogChoiceOptions,

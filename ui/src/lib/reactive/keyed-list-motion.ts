@@ -1,6 +1,6 @@
+import { createMediaQuery } from "@solid-primitives/media";
 import { createMemo, createSignal, onSettled } from "solid-js";
 import { createLayoutMeasurement } from "./layout-measurement.ts";
-import { createMediaQuery } from "./platform.ts";
 
 const timing = { duration: 150, easing: "cubic-bezier(0.19, 1, 0.22, 1)", delay: 0 };
 const sameIds = (a: readonly string[], b: readonly string[]) =>

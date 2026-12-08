@@ -1,7 +1,7 @@
+import { createMediaQuery } from "@solid-primitives/media";
 import type { JSX } from "@solidjs/web";
 import { createMemo, onSettled } from "solid-js";
-import { isPhoneLayout, PHONE_LAYOUT_QUERY } from "../../lib/phone-layout.ts";
-import { createMediaQuery } from "../../lib/reactive/platform.ts";
+import { PHONE_LAYOUT_QUERY } from "../../lib/phone-layout.ts";
 import { createScrollPosition } from "../../lib/reactive/scroll-state.ts";
 import { reclaimHubTabFocus, rememberHubTabFocus } from "../hub-tabs-focus.ts";
 import { useScrollState } from "./scroll-state.ts";
@@ -57,7 +57,7 @@ export function HubTabs<T extends string>(props: HubTabsProps<T>) {
     }
   });
   const scrollState = useScrollState(true);
-  const phone = createMediaQuery(PHONE_LAYOUT_QUERY, isPhoneLayout());
+  const phone = createMediaQuery(PHONE_LAYOUT_QUERY);
   // Keyed to a value, so re-rendered tab props can't cancel a reveal that is waiting for its frame.
   // Count badges arrive after mount and can push the active tab back out of view.
   const revealKey = createMemo(() =>

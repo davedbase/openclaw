@@ -1,6 +1,6 @@
 import { createRoot, flush } from "solid-js";
 import { afterEach, expect, it, onTestFinished, vi } from "vitest";
-import { createDocumentVisibility, createMediaQuery, createMediaQuerySource } from "./platform.ts";
+import { createDocumentVisibility } from "./platform.ts";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -12,44 +12,6 @@ function owned<T>(create: () => T) {
   onTestFinished(root.dispose);
   return root;
 }
-
-it("shares exact media queries while preserving fallback and independent lifetimes", () => {
-  const reduced = Object.assign(new EventTarget(), { matches: true });
-  const pointer = Object.assign(new EventTarget(), { matches: false });
-  const matchMedia = vi.fn((query: string) => (query === "(pointer: fine)" ? pointer : reduced));
-  vi.stubGlobal("matchMedia", matchMedia);
-  const subscribe = vi.spyOn(reduced, "addEventListener");
-  const unsubscribe = vi.spyOn(reduced, "removeEventListener");
-  function reader(query: string, fallback: boolean) {
-    const { value: read, dispose } = owned(() => createMediaQuery(query, fallback));
-    return { read, dispose };
-  }
-  const first = reader("(prefers-reduced-motion: reduce)", false);
-  const second = reader("(prefers-reduced-motion: reduce)", true);
-  const separate = reader("(pointer: fine)", true);
-  expect([first.read(), second.read(), separate.read()]).toEqual([false, true, true]);
-  flush();
-  expect([first.read(), second.read(), separate.read()]).toEqual([true, true, false]);
-  expect(matchMedia).toHaveBeenCalledTimes(2);
-  expect(subscribe).toHaveBeenCalledOnce();
-  first.dispose();
-  reduced.matches = false;
-  reduced.dispatchEvent(new Event("change"));
-  flush();
-  expect([first.read(), second.read(), separate.read()]).toEqual([true, false, false]);
-  expect(unsubscribe).not.toHaveBeenCalled();
-  second.dispose();
-  expect(unsubscribe).toHaveBeenCalledOnce();
-  reduced.matches = true;
-  reduced.dispatchEvent(new Event("change"));
-  flush();
-  expect(second.read()).toBe(false);
-  const replacement = reader("(prefers-reduced-motion: reduce)", false);
-  flush();
-  expect(replacement.read()).toBe(true);
-  expect(matchMedia).toHaveBeenCalledTimes(3);
-  expect(subscribe).toHaveBeenCalledTimes(2);
-});
 
 it("follows native visibility changes until the reader is disposed", () => {
   let state: DocumentVisibilityState = "hidden";
@@ -69,102 +31,17 @@ it("follows native visibility changes until the reader is disposed", () => {
   expect([retired.value(), reactive.value()]).toEqual([true, false]);
 });
 
-it("shares synchronous media reads without retaining an idle change listener", () => {
-  const media = Object.assign(new EventTarget(), { matches: true });
-  const matchMedia = vi.fn(() => media);
-  vi.stubGlobal("matchMedia", matchMedia);
-  const subscribe = vi.spyOn(media, "addEventListener");
-  const unsubscribe = vi.spyOn(media, "removeEventListener");
-  const source = owned(() => createMediaQuerySource("(pointer: fine)"));
-  const reactive = owned(() => createMediaQuery("(pointer: fine)"));
-  expect([source.value.read(), reactive.value()]).toEqual([true, false]);
-  expect(matchMedia).toHaveBeenCalledOnce();
-  expect(subscribe).not.toHaveBeenCalled();
-  flush();
-  expect(reactive.value()).toBe(true);
-  expect(subscribe).toHaveBeenCalledOnce();
-  media.matches = false;
-  media.dispatchEvent(new Event("change"));
-  expect(source.value.read()).toBe(false);
-  flush();
-  expect(reactive.value()).toBe(false);
-  reactive.dispose();
-  expect(unsubscribe).toHaveBeenCalledOnce();
-  media.matches = true;
-  expect(source.value.read()).toBe(true);
-  expect(subscribe).toHaveBeenCalledOnce();
-  source.dispose();
-  const replacement = owned(() => createMediaQuerySource("(pointer: fine)"));
-  expect(replacement.value.read()).toBe(true);
-  expect(matchMedia).toHaveBeenCalledTimes(2);
-  expect(subscribe).toHaveBeenCalledOnce();
-});
-
-it("keeps duplicate synchronous media subscriptions independent and releases them on disposal", () => {
-  const media = Object.assign(new EventTarget(), { matches: false });
-  vi.stubGlobal("matchMedia", () => media);
-  const subscribe = vi.spyOn(media, "addEventListener");
-  const unsubscribe = vi.spyOn(media, "removeEventListener");
-  const first = owned(() => createMediaQuerySource("(pointer: fine)"));
-  const second = owned(() => createMediaQuerySource("(pointer: fine)"));
-  const listener = vi.fn();
-  const stopFirst = first.value.subscribe(listener);
-  first.value.subscribe(listener);
-  second.value.subscribe(listener);
-  expect(subscribe).toHaveBeenCalledOnce();
-  media.matches = true;
-  media.dispatchEvent(new Event("change"));
-  expect(listener.mock.calls).toEqual([[true], [true], [true]]);
-  listener.mockClear();
-  stopFirst();
-  first.dispose();
-  expect(unsubscribe).not.toHaveBeenCalled();
-  media.matches = false;
-  media.dispatchEvent(new Event("change"));
-  expect(listener.mock.calls).toEqual([[false]]);
-  second.dispose();
-  expect(unsubscribe).toHaveBeenCalledOnce();
-  media.dispatchEvent(new Event("change"));
-  expect(listener).toHaveBeenCalledOnce();
-});
-
-it("keeps media and visibility subscriptions scoped to their document", () => {
+it("keeps visibility scoped to its document", () => {
   const mainDocument = document;
   const iframe = mainDocument.body.appendChild(mainDocument.createElement("iframe"));
   onTestFinished(() => iframe.remove());
   const frameDocument = iframe.contentDocument!;
-  const mainMedia = Object.assign(new EventTarget(), { matches: false });
-  const frameMedia = Object.assign(new EventTarget(), { matches: true });
-  const mainQuery = vi.fn(() => mainMedia);
-  const frameQuery = vi.fn(() => frameMedia);
-  vi.stubGlobal("matchMedia", mainQuery);
-  Object.defineProperty(iframe.contentWindow!, "matchMedia", {
-    configurable: true,
-    value: frameQuery,
-  });
   vi.spyOn(mainDocument, "visibilityState", "get").mockReturnValue("visible");
   vi.spyOn(frameDocument, "visibilityState", "get").mockReturnValue("hidden");
-  function reader() {
-    const root = createRoot((dispose) => ({
-      media: createMediaQuery("(pointer: fine)"),
-      visible: createDocumentVisibility(),
-      dispose,
-    }));
-    onTestFinished(root.dispose);
-    return root;
-  }
-  const main = reader();
+  const main = owned(createDocumentVisibility);
   vi.stubGlobal("document", frameDocument);
-  const frame = reader();
+  const frame = owned(createDocumentVisibility);
   vi.stubGlobal("document", mainDocument);
   flush();
-  const values = [main.media(), main.visible(), frame.media(), frame.visible()];
-  expect(values).toEqual([false, true, true, false]);
-  expect(mainQuery).toHaveBeenCalledOnce();
-  expect(frameQuery).toHaveBeenCalledOnce();
-  frameMedia.matches = false;
-  frameMedia.dispatchEvent(new Event("change"));
-  flush();
-  expect(main.media()).toBe(false);
-  expect(frame.media()).toBe(false);
+  expect([main.value(), frame.value()]).toEqual([true, false]);
 });

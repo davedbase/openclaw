@@ -2,7 +2,6 @@ import { createMemo, lazy, onSettled, Show } from "solid-js";
 import { InlineAlert } from "../../../components/solid/inline-alert.tsx";
 import { registerChatComposerEnglish } from "../../../i18n/locales/en-chat-composer.ts";
 import { registerEnglishCatalog, t } from "../../../lib/reactive/i18n.ts";
-import { createMediaQuerySource } from "../../../lib/reactive/platform.ts";
 import type { ComposerDictationOwner } from "../composer-dictation.ts";
 import { isRealtimeTalkMicrophoneIssueMessage } from "../talk/input.ts";
 import type { RealtimeTalkLevelSignal } from "../talk/level.ts";
@@ -61,7 +60,7 @@ export function MicrophoneActivity(props: {
             return null;
           }
           const initialSource = initial.source;
-          const reducedMotion = createMediaQuerySource("(prefers-reduced-motion: reduce)");
+          const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
           let canvas: HTMLCanvasElement | undefined;
           onSettled(() => {
             const currentHost = host;

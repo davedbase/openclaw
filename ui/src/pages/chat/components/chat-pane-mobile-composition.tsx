@@ -1,3 +1,4 @@
+import { createMediaQuery } from "@solid-primitives/media";
 import { dynamic } from "@solidjs/web";
 import {
   Errored,
@@ -23,7 +24,6 @@ import { PanelLoadingSkeleton } from "../../../components/solid/panel-loading-sk
 import { registerChatSessionEnglish } from "../../../i18n/locales/en-chat-session.ts";
 import { elementRef } from "../../../lib/reactive/element-ref.ts";
 import { registerEnglishCatalog, t } from "../../../lib/reactive/i18n.ts";
-import { createMediaQuery } from "../../../lib/reactive/platform.ts";
 import type { MobileHostDestination } from "../chat-mobile-host.ts";
 import { hasOfflineChatDevice, showsChatMachineMenu } from "../chat-pane-placement.ts";
 import { usePanePresentation } from "../chat-pane-presentation.ts";

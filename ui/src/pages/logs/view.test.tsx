@@ -4,7 +4,6 @@ import { createSignal, flush, onSettled } from "solid-js";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { i18n } from "../../i18n/index.ts";
 import { pt_BR } from "../../i18n/locales/pt-BR.ts";
-import * as platform from "../../lib/reactive/platform.ts";
 import { useVisiblePoll } from "../../lib/reactive/visible-poll.ts";
 import { createFrameClock } from "../../test-helpers/animation-frame-clock.ts";
 import { mountSolid } from "../../test-helpers/mount-solid.ts";
@@ -74,17 +73,8 @@ afterEach(async () => {
 });
 
 it("preserves retained order without rechecking unchanged filters or the viewport", () => {
-  const createMediaQuery = platform.createMediaQuery;
-  const breakpointReads = vi.fn();
-  vi.spyOn(platform, "createMediaQuery").mockImplementation((query, fallback) => {
-    const matches = createMediaQuery(query, fallback);
-    return new Proxy(matches, {
-      apply(target) {
-        breakpointReads();
-        return target();
-      },
-    });
-  });
+  // Viewport breakpoints are created once; retained updates must not query them again.
+  const breakpointReads = vi.spyOn(globalThis, "matchMedia");
   const levelReads = vi.fn(() => true);
   const props = createProps({
     status: { error: null, hasLoaded: true, stale: false, awaitingGateway: false },

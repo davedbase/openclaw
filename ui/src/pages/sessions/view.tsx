@@ -1,5 +1,6 @@
 import { parseStrictPositiveInteger } from "@openclaw/normalization-core/number-coercion";
 import { normalizeLowercaseStringOrEmpty } from "@openclaw/normalization-core/string-coerce";
+import { createMediaQuery } from "@solid-primitives/media";
 import {
   createDeferred,
   createMemo,
@@ -26,7 +27,6 @@ import { registerSessionMenuEnglish } from "../../i18n/locales/en-session-menu.t
 import { formatUiError } from "../../lib/format-error.ts";
 import { useOptionalApplication } from "../../lib/reactive/context.ts";
 import { t } from "../../lib/reactive/i18n.ts";
-import { createMediaQuery } from "../../lib/reactive/platform.ts";
 import { createSessionSnoozeWake } from "../../lib/reactive/session-snooze-wake.ts";
 import { readVisibleTime } from "../../lib/reactive/visible-clock.ts";
 import { isPinnableUiSessionRow } from "../../lib/sessions/session-key.ts";
@@ -77,10 +77,7 @@ function SkeletonRows(props: { columnCount: number }) {
 
 export function SessionsView(props: SessionsProps) {
   const application = useOptionalApplication();
-  const phoneLayout = createMediaQuery(
-    PHONE_LAYOUT_QUERY,
-    globalThis.matchMedia?.(PHONE_LAYOUT_QUERY).matches ?? false,
-  );
+  const phoneLayout = createMediaQuery(PHONE_LAYOUT_QUERY);
   const rows = createMemo(() => props.result?.sessions ?? []);
   const archivedCount = createMemo(() => rows().filter((row) => row.archived === true).length);
   const receipt = createMemo(() => ({ promise: props.roster }), {

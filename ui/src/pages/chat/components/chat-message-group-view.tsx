@@ -1,5 +1,7 @@
+import { createMediaQuery } from "@solid-primitives/media";
+import { createSingletonRoot } from "@solid-primitives/rootless";
 import type { JSX } from "@solidjs/web";
-import { createMemo, createSignal, For, onSettled, Show } from "solid-js";
+import { createMemo, For, Show } from "solid-js";
 import { messageSubagentCompletions } from "../../../../../src/shared/subagent-completion.js";
 import { PersonName } from "../../../components/person-activity-link-solid.tsx";
 import { personActivityLink } from "../../../components/person-activity-link.ts";
@@ -7,7 +9,6 @@ import type { MessageGroup as MessageGroupData } from "../../../lib/chat/chat-ty
 import { messageClientSourcesLabel } from "../../../lib/chat/message-client-source.ts";
 import { normalizeRoleForGrouping } from "../../../lib/chat/message-normalizer.ts";
 import { participantPalette } from "../../../lib/reactive/participant-palette.ts";
-import { createMediaQuerySource } from "../../../lib/reactive/platform.ts";
 import { ChatAvatar, ForwardedAvatar } from "../chat-avatar.ts";
 import { readHandoffDisplay } from "../chat-sessions-yield.ts";
 import { listResumedHandoffSessions } from "../chat-subagent-wait.ts";
@@ -59,6 +60,13 @@ import { ReplyLineView, ReplyLineConnector } from "./chat-reply-attribution.tsx"
 import type { ReplyConnectorElements } from "./chat-reply-connector.tsx";
 import { ChatSessionActivity } from "./chat-session-activity.solid.tsx";
 import { ChatSubagentCompletion } from "./chat-subagent-completion.tsx";
+
+// One listener serves every message action row.
+const useMobileMessageActions = createSingletonRoot(() =>
+  createMediaQuery(
+    "(max-width: 768px), (max-width: 932px) and (max-height: 500px) and (orientation: landscape)",
+  ),
+);
 
 export type { NativeMessageGroupOptions } from "./chat-message-group-options.ts";
 
@@ -461,11 +469,7 @@ function FramedMessage(props: { frame: MessageGroupFrame; item: GroupMessage; in
       <ChatSteerRow input={earlierSteer() || undefined} onSend={options().onSteerNow} />
       <Show when={showActions()}>
         {(_actions) => {
-          const media = createMediaQuerySource(
-            "(max-width: 768px), (max-width: 932px) and (max-height: 500px) and (orientation: landscape)",
-          );
-          const [mobile, setMobile] = createSignal(media.read());
-          onSettled(() => media.subscribe(setMobile));
+          const mobile = useMobileMessageActions();
           return (
             <Show
               when={mobile()}

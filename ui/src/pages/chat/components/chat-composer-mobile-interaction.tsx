@@ -1,3 +1,4 @@
+import { createMediaQuery } from "@solid-primitives/media";
 import { createMemo, createSignal, onSettled, Show } from "solid-js";
 import { containsComposed, registryFor } from "../../../components/overlay-registry.ts";
 import { isAndroidBrowserPlatform } from "../../../lib/browser-platform.ts";
@@ -7,7 +8,6 @@ import {
   preserveComposerActionTarget,
 } from "../../../lib/composer-input.ts";
 import { listen } from "../../../lib/reactive/listener.ts";
-import { createMediaQuery } from "../../../lib/reactive/platform.ts";
 import { adjustTextareaHeight } from "./chat-composer-dom.ts";
 import type { createChatComposerContext } from "./chat-composer-frame.ts";
 import type { ChatComposerProps, ChatComposerState } from "./chat-composer-types.ts";
@@ -25,10 +25,7 @@ export function createComposerMobileInteraction(
   const [keyboardNavigation, setKeyboardNavigation] = createSignal(false);
   const editingScope = createMemo(() => context().draftKey);
   const mobileComposer = createMemo(() => props.mobileComposer === true);
-  const phoneLayout = createMediaQuery(
-    PHONE_COMPOSER_QUERY,
-    globalThis.matchMedia(PHONE_COMPOSER_QUERY).matches,
-  );
+  const phoneLayout = createMediaQuery(PHONE_COMPOSER_QUERY);
   // Pane props refresh when the host consumes editing. Only changed scope/mode
   // values may reset this local interaction state, not that props invalidation.
   const [editing, setEditing] = createSignal(() => {

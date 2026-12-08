@@ -1,17 +1,17 @@
+import { createMediaQuery } from "@solid-primitives/media";
 import { createMemo as createActivityMemo } from "@solidjs/signals";
 import { dynamic } from "@solidjs/web";
 import { createMemo, Show } from "solid-js";
 import { sessionActivityTimestamp } from "../../../../src/shared/session-activity-timestamp.js";
 import type { GatewaySessionRow } from "../../api/types.ts";
 import { AgentRowChip } from "../../components/agent-row-chip.tsx";
-import { registerActivityEnglish } from "../../i18n/locales/en-activity.ts";
 import "../../components/solid/viewer-facepile.tsx";
+import { registerActivityEnglish } from "../../i18n/locales/en-activity.ts";
 import { formatRelativeTimestamp } from "../../lib/format.ts";
 import { shouldHandleNavigationClick } from "../../lib/navigation-click.ts";
 import { presenceViewerLabel } from "../../lib/presence-users.ts";
 import { useApplication } from "../../lib/reactive/context.ts";
 import { registerEnglishCatalog, getLocale, t } from "../../lib/reactive/i18n.ts";
-import { createMediaQuery } from "../../lib/reactive/platform.ts";
 import {
   sharedAgentIdentityProjection,
   sharedAgentsProjection,

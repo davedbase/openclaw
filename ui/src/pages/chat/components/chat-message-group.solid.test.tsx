@@ -66,7 +66,7 @@ it("adds and removes usage and duration on a retained plain timestamp", () => {
   }
 });
 
-it("shares mobile layout only for earlier-message actions and preserves updates", () => {
+it("shares mobile layout only for earlier-message actions and preserves updates", async () => {
   const query =
     "(max-width: 768px), (max-width: 932px) and (max-height: 500px) and (orientation: landscape)";
   const media = Object.assign(new EventTarget(), { matches: true });
@@ -124,6 +124,8 @@ it("shares mobile layout only for earlier-message actions and preserves updates"
     expect(subscribe).toHaveBeenCalledOnce();
     expect(unsubscribe).not.toHaveBeenCalled();
     view.unmount();
+    // The shared root retires after its last reader in a microtask.
+    await Promise.resolve();
     expect(unsubscribe).toHaveBeenCalledOnce();
   } finally {
     view.unmount();

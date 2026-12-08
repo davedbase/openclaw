@@ -38,7 +38,6 @@ import { formatUiError } from "../../lib/format-error.ts";
 import { useOptionalApplication } from "../../lib/reactive/context.ts";
 import { t } from "../../lib/reactive/i18n.ts";
 import { listen } from "../../lib/reactive/listener.ts";
-import { createMediaQuerySource } from "../../lib/reactive/platform.ts";
 import { projectOwner } from "../../lib/reactive/projection.ts";
 import "../../styles/chat/composer.css";
 import "../../styles/chat/composer-surface.css";
@@ -461,7 +460,7 @@ function renderPageContent(host: PageHost, shell: NewSessionPageProps) {
     ];
     return () => stops.forEach((stop) => stop());
   });
-  const dockedLayout = createMediaQuerySource(NEW_SESSION_DOCKED_LAYOUT_QUERY);
+  const dockedLayout = matchMedia(NEW_SESSION_DOCKED_LAYOUT_QUERY);
   const [noteOpen, setNoteOpen] = createSignal(false);
   const visibilityControl = {
     get visibility() {
@@ -477,7 +476,7 @@ function renderPageContent(host: PageHost, shell: NewSessionPageProps) {
     setVisibility: (visibility: Parameters<DraftSubmissionFlow["setVisibility"]>[0]) => {
       owner.submission.setVisibility(visibility);
       // Say what Incognito means when it is turned on; restored drafts stay quiet.
-      setNoteOpen(owner.submission.visibility === "incognito" && dockedLayout.read());
+      setNoteOpen(owner.submission.visibility === "incognito" && dockedLayout.matches);
     },
   };
   const completed = () => page().submission.completedSubmission;

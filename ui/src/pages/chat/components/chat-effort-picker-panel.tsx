@@ -1,11 +1,11 @@
-import { For, createMemo, onSettled } from "solid-js";
+import { makeMediaQueryListener } from "@solid-primitives/media";
+import { For, createMemo } from "solid-js";
 import { Icon } from "../../../components/solid/icon.tsx";
 import { MenuHeading } from "../../../components/solid/menu-heading.tsx";
 import type { ChatFastModeSelectValue } from "../../../lib/chat/model-select-state.ts";
 import { elementRef } from "../../../lib/reactive/element-ref.ts";
 import { t } from "../../../lib/reactive/i18n.ts";
 import { liveValue } from "../../../lib/reactive/live-value.ts";
-import { createMediaQuerySource } from "../../../lib/reactive/platform.ts";
 import { ChatAccessProgramControl } from "./chat-access-program-control.tsx";
 import { formatEffortLabel, type ChatEffortPickerParams } from "./chat-effort-picker.tsx";
 
@@ -136,14 +136,18 @@ export function ChatEffortPickerPanel(props: ChatEffortPickerPanelProps) {
   let valueAnimation: Animation | undefined;
   let sweepAnimation: Animation | undefined;
   let glowAnimation: Animation | undefined;
-  const reducedMotion = createMediaQuerySource("(prefers-reduced-motion: reduce)");
+  const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
   const cancelMotion = () => {
     valueAnimation?.cancel();
     sweepAnimation?.cancel();
     glowAnimation?.cancel();
     valueAnimation = sweepAnimation = glowAnimation = undefined;
   };
-  onSettled(() => reducedMotion.subscribe((reduce) => reduce && cancelMotion()));
+  makeMediaQueryListener(reducedMotion, (event) => {
+    if (event.matches) {
+      cancelMotion();
+    }
+  });
   const fadeUltra = () => {
     const fade = (element: HTMLElement | undefined, animation: Animation | undefined) => {
       if (!element || !animation || animation.playState === "finished") {
@@ -164,7 +168,7 @@ export function ChatEffortPickerPanel(props: ChatEffortPickerPanelProps) {
     glowAnimation = fade(glow, glowAnimation);
   };
   const animateChange = (previous: number, next: number) => {
-    if (reducedMotion.read()) {
+    if (reducedMotion.matches) {
       cancelMotion();
       return;
     }
