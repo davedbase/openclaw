@@ -103,6 +103,7 @@ const webkitTestFiles = [
   "src/components/settings-ui.browser.test.tsx",
   "src/components/select-picker.behavior.browser.test.ts",
   "src/components/select-picker.browser.test.tsx",
+  "src/components/select-picker-window-preload.browser.test.ts",
   "src/components/multi-select.browser.test.ts",
   "src/components/decision-model-picker.browser.test.tsx",
   "src/components/agent-select-opening.browser.test.ts",

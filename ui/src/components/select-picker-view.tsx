@@ -5,6 +5,7 @@ import {
   For,
   type Accessor,
   Show,
+  createEffect,
   createMemo,
   createSignal,
   createStore,
@@ -235,6 +236,12 @@ export function PickerContent<Option extends PickerOption>(props: {
       Boolean(props.params.searchable) &&
       options().length > 100,
   );
+  // Load the window before it opens: a key pressed while it loads would reach no rows.
+  createEffect(canWindow, (windowable) => {
+    if (windowable) {
+      void PickerWindow.preload();
+    }
+  });
   const windowSizer = createMemo(
     () => (opened() && canWindow() ? renderWindowSizer()?.(rows()) : undefined),
     { lazy: true },
