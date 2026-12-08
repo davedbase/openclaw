@@ -428,6 +428,34 @@ describe("Picker", () => {
     expect(p.trigger.getAttribute("aria-expanded")).toBe("false");
   });
 
+  it("navigates a windowed search from its shown match while the field keeps focus", async () => {
+    const p = await mount({
+      options: Array.from({ length: 1000 }, (_, index) => ({
+        value: `model-${index}`,
+        label: `Model ${String(index).padStart(4, "0")}`,
+      })),
+      value: "model-500",
+      windowed: () => "",
+    });
+    p.container.style.width = "420px";
+    await p.open();
+    const input = p.picker.querySelector<HTMLInputElement>("input")!;
+    input.focus();
+    const active = () =>
+      document.getElementById(input.getAttribute("aria-activedescendant") ?? "")?.dataset.value;
+    await waitForSolid(() => expect(active()).toBe("model-500"));
+    await p.key("ArrowDown");
+    await waitForSolid(() => expect(active()).toBe("model-501"));
+    // The search drops Kobalte's focused row; its first match is shown in its place.
+    await p.search("Model 002");
+    await waitForSolid(() => expect(active()).toBe("model-2"));
+    await p.key("ArrowDown");
+    await waitForSolid(() => expect(active()).toBe("model-20"));
+    expect(document.activeElement).toBe(input);
+    await p.key("Enter");
+    await waitForSolid(() => expect(p.params.onChange).toHaveBeenCalledExactlyOnceWith("model-20"));
+  });
+
   it("leaves closed-trigger Escape to the page after dismissing the menu without a write", async () => {
     const p = await mount();
     const pageKey = vi.fn();
