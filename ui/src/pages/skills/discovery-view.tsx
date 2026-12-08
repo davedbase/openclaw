@@ -1,4 +1,4 @@
-import { createMemo, createSignal, Errored, For, isPending, Loading, Show } from "solid-js";
+import { createMemo, createSignal, Errored, For, Loading, Show } from "solid-js";
 import type { SkillLibraryEntry } from "../../../../packages/gateway-protocol/src/index.ts";
 import type { SkillStatusEntry } from "../../api/types.ts";
 import {
@@ -232,8 +232,9 @@ export function SkillDiscovery(props: SkillsProps) {
   const query = createMemo(() => props.state.clawhubSearchQuery);
   const connected = createMemo(() => props.state.connected);
   const epoch = createMemo(() => props.clawhubSearchEpoch);
-  const pending = createMemo(() => isPending(props.readClawHubSearch), { loadingValue: true });
+  const pending = () => props.clawhubSearching;
   const [scope, setScope] = createSignal<"all" | "installed">("all");
+  const [attempt, setAttempt] = createSignal(0);
   const category = createMemo(() => props.state.clawhubCategory);
   // The retained list does not change when a detail read publishes to the page snapshot.
   const results = createMemo(() => props.state.clawhubSearchResults);
@@ -389,35 +390,34 @@ export function SkillDiscovery(props: SkillsProps) {
           {t("skillsPage.disconnected")}
         </p>
       )}
-      <Errored
-        fallback={(error, reset) => (
-          <Loading fallback={null}>
-            <Show when={!isPending(props.readClawHubSearch)}>
-              <InlineAlert tone="danger" role="alert">
-                {formatUiError(error())}{" "}
-                <button
-                  type="button"
-                  class="btn btn--sm"
-                  onClick={() => {
-                    if (props.nextPage) {
-                      props.onLoadMore();
-                    } else {
-                      props.onClawHubQueryChange(query());
-                    }
-                    reset();
-                  }}
-                >
-                  {t("common.retry")}
-                </button>
-              </InlineAlert>
-            </Show>
-          </Loading>
-        )}
-      >
-        <Loading on={[query(), category(), connected(), epoch()]} fallback={null}>
+      {/* Each retry re-arms the boundary, so the failure clears while the search runs again.
+          isPending cannot report that retry when the first search never had a value. */}
+      <Loading on={[query(), category(), connected(), epoch(), attempt()]} fallback={null}>
+        <Errored
+          fallback={(error, reset) => (
+            <InlineAlert tone="danger" role="alert">
+              {formatUiError(error())}{" "}
+              <button
+                type="button"
+                class="btn btn--sm"
+                onClick={() => {
+                  if (props.nextPage) {
+                    props.onLoadMore();
+                  } else {
+                    props.onClawHubQueryChange(query());
+                  }
+                  setAttempt((count) => count + 1);
+                  reset();
+                }}
+              >
+                {t("common.retry")}
+              </button>
+            </InlineAlert>
+          )}
+        >
           {props.readClawHubSearch() && null}
-        </Loading>
-      </Errored>
+        </Errored>
+      </Loading>
       {props.state.clawhubInstallMessage && (
         <InlineAlert
           tone={props.state.clawhubInstallMessage!.kind === "error" ? "danger" : "success"}

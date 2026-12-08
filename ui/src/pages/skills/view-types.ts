@@ -55,6 +55,8 @@ export type SkillsProps = {
   readClawHubDetail: () => ClawHubSkillDetail | null;
   readClawHubVerdicts: () => Record<string, ClawHubSkillSecurityVerdict>;
   readClawHubSearch: () => boolean;
+  /** True while the discovery owner has a search request in flight. */
+  clawhubSearching: boolean;
   readCategories: () => SkillCategoryDirectory | null;
   onRetryCategories: () => void;
   onCategoryChange: (category: SkillsPresentation["clawhubCategory"]) => void;

@@ -196,6 +196,33 @@ describe("unified skill discovery", () => {
     expect(request.mock.calls.filter(([method]) => method === "skills.status")).toHaveLength(1);
   });
 
+  it("clears a first search failure while its retry is pending", async () => {
+    const retry = Promise.withResolvers<unknown>();
+    const search = vi
+      .fn()
+      .mockRejectedValueOnce(new Error("Search unavailable"))
+      .mockReturnValueOnce(retry.promise);
+    const sources: Record<string, () => unknown> = {
+      "skills.search": search,
+      "skills.library.list": () => personalLibrary,
+    };
+    const { container } = mountSkills(async (method) => sources[method]?.() ?? {});
+    const alert = () =>
+      [...container.querySelectorAll('[role="alert"]')].find((node) =>
+        node.textContent?.includes("Search unavailable"),
+      );
+    await waitForFast(() => expect(alert()).toBeDefined());
+
+    alert()!.querySelector("button")!.click();
+    await waitForFast(() => expect(alert()).toBeUndefined());
+    expect(search).toHaveBeenCalledTimes(2);
+
+    retry.resolve({ results: [remoteSkill()] });
+    await waitForFast(() =>
+      expect(container.querySelector('[data-skill-id="remote:@alice/repo"]')).not.toBeNull(),
+    );
+  });
+
   it("keeps the feed usable without category support, and retries a failed taxonomy independently", async () => {
     const research = { slug: "research", label: "Research" };
     const categories = vi

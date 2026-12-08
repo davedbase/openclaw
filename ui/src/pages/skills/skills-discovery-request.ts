@@ -12,7 +12,9 @@ export function createSkillsDiscoveryRequest(data: SkillsState) {
   const [searchCompletion, setSearchCompletion] = createSignal<Promise<PageReadResult> | null>(
     null,
   );
-  const searchRequest = createPageRequest(() => {}, {
+  // Searching is an owner fact: isPending cannot report a retry of a search that never had a value.
+  const [searching, setSearching] = createSignal(false);
+  const searchRequest = createPageRequest(() => setSearching(searchRequest.pending), {
     task: async (
       {
         client,
@@ -56,6 +58,7 @@ export function createSkillsDiscoveryRequest(data: SkillsState) {
   return {
     reset,
     read: readClawHubSearch,
+    searching,
     nextPage,
     run(client: GatewayBrowserClient, params: SkillsSearchParams, debounce: boolean) {
       if (params.cursor && searchRequest.pending) {

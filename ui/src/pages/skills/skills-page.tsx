@@ -642,6 +642,7 @@ export function SkillsPage(props: SkillsPageProps) {
             readClawHubDetail={readClawHubDetail}
             readClawHubVerdicts={readClawHubVerdicts}
             readClawHubSearch={search.read}
+            clawhubSearching={search.searching()}
             readCategories={() => categoryDirectory()()}
             onRetryCategories={() => void refresh(categoryDirectory())}
             onCategoryChange={selectCategory}
