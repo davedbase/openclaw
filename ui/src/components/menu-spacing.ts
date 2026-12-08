@@ -35,7 +35,7 @@ export function observeMenuSpacing(root: HTMLElement): () => void {
     for (const parent of parents) {
       parent.toggleAttribute(
         "data-menu-row-start",
-        !parent.classList.contains("oc-overlay") &&
+        !parent.classList.contains("oc-menu__body") &&
           Boolean(parent.firstElementChild?.classList.contains("oc-menu-item")),
       );
       parent.toggleAttribute(

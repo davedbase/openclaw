@@ -214,13 +214,41 @@
 }
 
 .oc-menu {
+  --oc-menu-list-min-height: auto;
   --oc-menu-shortcut-rail: 0px;
   padding: var(--menu-padding);
   font-size: calc(13px * var(--control-ui-text-scale));
   user-select: none;
 }
 
-.oc-menu > :is(h1, h2, h3, h4, h5, h6) {
+/* Kobalte's list sits between the surface and its rows. Its positioner adds no box: CSS anchor
+   positioning owns geometry. The list is a real box, which submenu pointer grace measures, and
+   carries the surface's own layout, so rows lay out as the surface's children did. It keeps its
+   content height so sticky rows stick across the whole scroll; surfaces that clip and scroll an
+   inner region set --oc-menu-list-min-height: 0 to let it shrink with them. */
+.oc-menu > [data-popper-positioner] {
+  display: contents !important;
+}
+
+.oc-menu__list {
+  display: inherit;
+  flex: 1 1 auto;
+  flex-flow: inherit;
+  gap: inherit;
+  align-items: inherit;
+  align-self: stretch;
+  justify-content: inherit;
+  min-height: var(--oc-menu-list-min-height);
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+
+.oc-menu__body {
+  display: contents;
+}
+
+.oc-menu__body > :is(h1, h2, h3, h4, h5, h6) {
   margin: 0.25em 0;
   padding: 0.25em 0.75em;
   color: var(--muted);
@@ -504,7 +532,7 @@ a.oc-menu-item[href] {
 
 /* Shortcuts reserve the indicator rail only when a row of this same menu shows an
    indicator; nested flyouts decide for themselves, so the column stays aligned. */
-.oc-menu:has(
+.oc-menu__body:has(
   > .oc-menu-item > .oc-menu-item__check,
   > :not(.oc-overlay) > .oc-menu-item > .oc-menu-item__check,
   > .oc-menu-item--submenu .shortcut-kbd,

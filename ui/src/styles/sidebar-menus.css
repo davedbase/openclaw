@@ -11,7 +11,7 @@
 }
 
 /* Cover the menu gutters too, including a focused row's outline. */
-.oc-menu > .people-menu__search:first-child {
+.oc-menu__body > .people-menu__search:first-child {
   top: calc(-1 * var(--menu-padding));
   margin-block-start: calc(-1 * var(--menu-padding));
   margin-inline: calc(-1 * var(--menu-padding));
@@ -1090,6 +1090,8 @@
 }
 
 .oc-menu.sidebar-agent-menu {
+  --oc-menu-list-min-height: 0;
+
   display: flex;
   flex-direction: column;
   width: min(300px, calc(100dvw - 16px));

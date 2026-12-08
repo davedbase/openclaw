@@ -739,6 +739,7 @@ openclaw-pending-session-create .chat-pane__header:not(.chat-pane__header--mobil
 
 .chat-pane__sharing-menu--desktop {
   & > .oc-menu {
+    --oc-menu-list-min-height: 0;
     --oc-overlay-max-height: calc(100dvh - 16px);
     display: flex;
     flex-direction: column;

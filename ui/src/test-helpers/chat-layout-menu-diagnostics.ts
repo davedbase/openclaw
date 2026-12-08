@@ -9,7 +9,7 @@ export function observeChatLayoutMenu(scope: Element) {
   const root = scope.closest("openclaw-chat-pane") ?? scope.parentElement ?? scope;
   const hostSelector = ".chat-dashboard-menu";
   const parts =
-    '[data-part="trigger"], .oc-menu, [data-value="dashboard-expand"], [data-value="dashboard-swap"]';
+    '.oc-menu-trigger, .oc-menu, [data-value="dashboard-expand"], [data-value="dashboard-swap"]';
   const identities = new WeakMap<Element, number>();
   const owners = new WeakMap<Element, Element>();
   let identity = 0;
@@ -63,7 +63,7 @@ export function observeChatLayoutMenu(scope: Element) {
           ? "host"
           : part?.matches(".oc-menu")
             ? "surface"
-            : part?.matches('[data-part="trigger"]')
+            : part?.matches(".oc-menu-trigger")
               ? "trigger"
               : "item",
       action:

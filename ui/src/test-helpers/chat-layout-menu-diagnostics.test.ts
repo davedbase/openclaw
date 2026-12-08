@@ -108,14 +108,14 @@ function fixture() {
   const host = document.createElement("div");
   host.className = "chat-dashboard-menu";
   // These attributes/text must never reach the public failure facts.
-  host.innerHTML = `<button data-part="trigger" aria-expanded="true" title="private-title"></button>
+  host.innerHTML = `<button class="oc-menu-trigger" aria-expanded="true" title="private-title"></button>
     <div class="oc-menu" id="private-id" data-phase="opening" data-state="open">
       <button data-value="dashboard-expand">private-label</button>
     </div>`;
   pane.append(host);
   document.body.append(pane);
   const surface = host.querySelector(".oc-menu")!;
-  const trigger = host.querySelector("[data-part=trigger]")!;
+  const trigger = host.querySelector(".oc-menu-trigger")!;
   const item = host.querySelector("[data-value]")!;
   const observation = observeChatLayoutMenu(host)!;
   observations.push(observation);
@@ -143,7 +143,7 @@ it("orders selection, veto, synchronous phases and same-ID host replacement with
   newSurface.setAttribute("data-phase", "opening");
   newSurface.setAttribute("data-phase", "open");
   pane
-    .querySelector("[data-part=trigger]")!
+    .querySelector(".oc-menu-trigger")!
     .dispatchEvent(new MouseEvent("click", { bubbles: true }));
   await Promise.resolve();
 

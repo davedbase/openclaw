@@ -2217,7 +2217,7 @@ html[dir="rtl"] .chat-attachments-preview .chat-attachment-loading__line > span 
   overflow: hidden;
 }
 
-.chat-controls__permission-menu > .oc-menu-heading {
+.chat-controls__permission-menu .oc-menu__body > .oc-menu-heading {
   flex: 1;
   min-width: 0;
 }

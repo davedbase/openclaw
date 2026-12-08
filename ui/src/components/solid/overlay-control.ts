@@ -18,7 +18,8 @@ export function useOverlayControl(
 ) {
   // Lazy bodies mount from admission callbacks; a scope made up front owns them
   // without re-entering this component's owner from inside its own callbacks.
-  const bodyScope = createRoot(() => getOwner());
+  const currentOwner = () => getOwner();
+  let bodyScope = createRoot(currentOwner);
   let disposeBody: (() => void) | undefined;
   const clearBody = () => {
     if (disposeBody) {
@@ -117,5 +118,13 @@ export function useOverlayControl(
     }
     return disconnect;
   };
-  return { connect, bodyMounted: () => Boolean(disposeBody) };
+  return {
+    connect,
+    bodyMounted: () => Boolean(disposeBody),
+    /** Rendered inside a context provider, lazily inserted bodies inherit that provider. */
+    BodyOwner: () => {
+      bodyScope = currentOwner();
+      return undefined;
+    },
+  };
 }
