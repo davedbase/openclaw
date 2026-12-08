@@ -15,8 +15,7 @@ const AIM_REST_MS = 150;
 
 type PortaledHovercardPlacement = "horizontal" | "vertical";
 type Point = { x: number; y: number };
-// Zag's ray-casting `isPointInPolygon`. Importing it from @zag-js/rect-utils
-// brings that module's unused rect helpers into the boot chunk.
+// Ray-casting point-in-polygon test for the pointer aim corridor.
 function isPointInPolygon(polygon: Point[], { x, y }: Point): boolean {
   let inside = false;
   let previous = polygon.at(-1);

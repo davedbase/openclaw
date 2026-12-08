@@ -67,7 +67,7 @@ are the preferred home for synchronous subscriptions, as in `projectSource` in
 `lib/reactive/projection.ts`. Ref, registry, and admitted-resource lifetimes may
 need `onCleanup` registered synchronously because descendants or the current
 owner can retire before settlement. For example, `createMenuControls().ref()`
-in `components/solid/menu.tsx` registers cleanup in the owned factory so embedded
+in `components/solid/menu-form-controls.ts` registers cleanup in the owned factory so embedded
 controls leave the registry when their owner retires. Preserve that ordering;
 do not defer it merely to remove `onCleanup`. Ref callbacks themselves are
 unowned: capture nodes there, and register cleanup in the owned setup phase.
