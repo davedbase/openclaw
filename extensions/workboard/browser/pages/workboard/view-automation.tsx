@@ -2,7 +2,7 @@
 import type { CronJob } from "@openclaw/gateway-protocol";
 import type { WorkboardMetadata } from "@openclaw/workboard-contract";
 import { createEventListener } from "@solid-primitives/event-listener";
-import { Show } from "solid-js";
+import { createSignal, Show } from "solid-js";
 import type { GatewayBrowserClient } from "../../api/gateway.ts";
 import { icons } from "../../components/icons.tsx";
 import { workboardHost } from "../../host.ts";
@@ -308,18 +308,12 @@ function BoardAutomationLink(props: {
   jobId: string;
   onNavigate?: (event: MouseEvent) => void;
 }) {
-  let link!: HTMLAnchorElement;
+  const [link, setLink] = createSignal<HTMLAnchorElement>();
   // Navigation admission must precede native listeners and the browser's default action.
-  createEventListener(
-    () => link,
-    "click",
-    (event: MouseEvent) => props.onNavigate?.(event),
-  );
+  createEventListener(link, "click", (event: MouseEvent) => props.onNavigate?.(event));
   return (
     <a
-      ref={(element) => {
-        link = element;
-      }}
+      ref={setLink}
       href={`${workboardHost().basePath}/automations?job=${encodeURIComponent(props.jobId)}`}
       aria-label={t("workboard.openNamedAutomation", {
         name: props.job.displayName ?? props.job.name,
