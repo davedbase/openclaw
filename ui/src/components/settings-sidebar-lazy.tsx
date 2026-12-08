@@ -1,4 +1,4 @@
-import { children, Errored, For, isPending, lazy, Loading, Show } from "solid-js";
+import { createSignal, Errored, For, lazy, Loading, Show } from "solid-js";
 import { titleForRoute, visibleSettingsNavigationGroups } from "../app-navigation.ts";
 import { beginNativeWindowDragFromTopInset } from "../app/native-window-drag.ts";
 import { t } from "../lib/reactive/i18n.ts";
@@ -42,24 +42,32 @@ export function LazySettingsFeedback(
 export function LazySettingsSidebar(
   props: Parameters<typeof import("./settings-sidebar-shell.tsx").ShellSettingsSidebar>[0],
 ) {
-  // Observe the lazy content while Errored retains its fallback during a retry.
-  const content = children(() => (
-    <SettingsSidebar host={props.host} sidebarProps={props.sidebarProps} />
-  ));
   return (
     <Errored
-      fallback={(_error, reset) => (
-        <SettingsSidebarFallback
-          sidebarProps={props.sidebarProps}
-          failed={!isPending(() => content())}
-          retry={reset}
-        />
-      )}
+      fallback={(error, reset) => {
+        // Errored keeps this fallback while a retry loads. A read that failed has no
+        // value to revalidate, so isPending stays false; the retry owns its busy state
+        // until it settles or fails again.
+        const [retrying, setRetrying] = createSignal(() => {
+          error();
+          return false;
+        });
+        return (
+          <SettingsSidebarFallback
+            sidebarProps={props.sidebarProps}
+            failed={!retrying()}
+            retry={() => {
+              setRetrying(true);
+              reset();
+            }}
+          />
+        );
+      }}
     >
       <Loading
         fallback={<SettingsSidebarFallback sidebarProps={props.sidebarProps} failed={false} />}
       >
-        {content()}
+        <SettingsSidebar host={props.host} sidebarProps={props.sidebarProps} />
       </Loading>
     </Errored>
   );

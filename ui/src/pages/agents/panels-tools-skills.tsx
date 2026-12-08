@@ -117,7 +117,9 @@ export function AgentTools(
   }) {
     const ready = createMemo((): EffectivePreview => {
       const readEffective = params.readEffective.bind(params);
-      readEffective();
+      // Suspends into Loading until the first answer. A raw read here would hold this
+      // memo with the change it reports, hiding isPending (Solid 2.0.5).
+      latest(readEffective);
       const result = latest(() => params.effectivePreview);
       if (isPending(readEffective)) {
         return {

@@ -121,7 +121,9 @@ export function CustodianChangeHistory(props: {
           onClick={() => props.onLoad(false)}
         >
           {t(
-            pending() && props.request?.reset === false
+            // The in-flight receipt: a raw read beside isPending/latest holds this pending
+            // presentation until the read lands (Solid 2.0.5).
+            pending() && latest(() => props.request)?.reset === false
               ? "custodian.history.loadingMore"
               : "custodian.history.loadMore",
           )}

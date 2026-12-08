@@ -7,17 +7,7 @@ import {
   Virtualizer,
   type VirtualItem,
 } from "@tanstack/virtual-core";
-import {
-  Errored,
-  For,
-  Loading,
-  Show,
-  createMemo,
-  createSignal,
-  isPending,
-  latest,
-  onSettled,
-} from "solid-js";
+import { Errored, For, Loading, Show, createMemo, createSignal, latest, onSettled } from "solid-js";
 import { foldSearchCase } from "../../../../src/shared/search-case.js";
 import type { ApplicationGatewaySnapshot } from "../../app/context.ts";
 import { HubPageHeader } from "../../components/solid/hub-page-header.tsx";
@@ -653,7 +643,7 @@ export function DashboardsView(props: {
             fallback={<DashboardGallerySkeleton view={props.filters.view} />}
           >
             <Show
-              when={!props.data?.result && isPending(props.readReady)}
+              when={!props.data?.result && !props.data?.error}
               fallback={
                 <Errored
                   fallback={(error) => (
