@@ -578,24 +578,25 @@ const mountXReplies: ControlUiView = (container, initialContext) => {
 
   function publish(nextSnapshot?: XAllowlistSnapshot) {
     if (!disposed) {
-      setView((current) => {
-        if (nextSnapshot && current.snapshot?.accountId === nextSnapshot.accountId) {
+      // Mutate the draft: a returned object only shallow-diffs its top level, which would
+      // replace the reconciled snapshot with the raw response and remount every row.
+      setView((draft) => {
+        if (nextSnapshot && draft.snapshot?.accountId === nextSnapshot.accountId) {
           // These are the identities of account, manual, and GitHub rows in this snapshot.
           reconcile(
             nextSnapshot,
             (row: SnapshotIdentityFields) => row.accountId ?? row.userId ?? row.xUserId,
-          )(current.snapshot);
+          )(draft.snapshot);
+        } else if (nextSnapshot || !snapshot) {
+          draft.snapshot = snapshot;
         }
-        return {
-          accountId,
-          snapshot,
-          username,
-          busy,
-          notice,
-          connected: host.connection.connected,
-          canAdmin: host.connection.canAdmin,
-          locale: host.locale,
-        };
+        draft.accountId = accountId;
+        draft.username = username;
+        draft.busy = busy;
+        draft.notice = notice;
+        draft.connected = host.connection.connected;
+        draft.canAdmin = host.connection.canAdmin;
+        draft.locale = host.locale;
       });
     }
   }
