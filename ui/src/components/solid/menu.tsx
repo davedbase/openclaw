@@ -709,9 +709,12 @@ export function Menu(props: BranchProps): JSX.Element {
                 // Kobalte appends a row without an element (a custom render that rendered
                 // nothing) to its collection's end, so wrap and End would land on it. Keep
                 // such rows out of navigation until their element exists.
-                const [rowElement, setRowElement] = createSignal<HTMLElement | undefined>(undefined, {
-                  ownedWrite: true,
-                });
+                const [rowElement, setRowElement] = createSignal<HTMLElement | undefined>(
+                  undefined,
+                  {
+                    ownedWrite: true,
+                  },
+                );
                 const navigable = () => !blocked() && Boolean(rowElement());
                 const ariaChecked = () =>
                   item().type ? (item().checked ? "true" : "false") : undefined;
