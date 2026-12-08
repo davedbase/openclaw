@@ -381,9 +381,11 @@ export function ChatSubagentsPanelDesktop(props: ChatSubagentsPanelDesktopProps)
           fallback={
             !props.nativeSnapshot &&
             !props.nativeError &&
-            ((props.loading && !props.hasResult) || props.canShowEmpty) && (
+            // Read the accepted-result fact before the pending probe: a value first read
+            // after isPending turns true joins the load's hold and quiets the probe.
+            ((!props.hasResult && props.loading) || props.canShowEmpty) && (
               <Show
-                when={props.loading && !props.hasResult}
+                when={!props.hasResult && props.loading}
                 fallback={
                   <PanelEmptyState
                     presentation="desktop"
