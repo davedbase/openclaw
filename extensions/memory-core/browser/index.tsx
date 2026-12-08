@@ -118,8 +118,14 @@ export const settingsViews: readonly ControlUiSettingsView[] = [
             />
           );
         }
+        // Keep latest() out of the computation that reads payload directly: mixing them holds
+        // every reader that re-runs mid-read, such as a locale change, until it lands (Solid 2.0.5).
+        const revalidated = createMemo(() =>
+          latest(receipt)?.revalidate ? { accepted: latest(payload) } : undefined,
+        );
         const status = (): MemoryOverviewStatus => {
-          const accepted = latest(receipt)?.revalidate ? latest(payload) : payload();
+          const display = revalidated();
+          const accepted = display ? display.accepted : payload();
           return accepted ? { kind: "ready", payload: accepted } : { kind: "idle" };
         };
         return (

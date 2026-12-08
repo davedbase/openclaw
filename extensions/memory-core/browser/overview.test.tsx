@@ -434,6 +434,15 @@ describe("Memory overview request presentation", () => {
     expect(f.request).toHaveBeenCalledTimes(1);
   });
 
+  it("applies a locale change while the first read is still pending", async () => {
+    const f = fixture();
+    expect(f.container.textContent).toContain("Waking memory");
+    f.update({ locale: "fr" });
+    await waitForSolid(() => expect(f.container.textContent).toContain("Réveil de la mémoire"));
+    await settle(f, 0, "accepted-engine");
+    expect(f.request).toHaveBeenCalledTimes(1);
+  });
+
   it("deduplicates ordinary reads and retains cards while an explicit embedding test runs", async () => {
     const f = fixture();
     f.update({ engine: { ...f.context.props.engine, label: "OpenClaw Memory" } });
