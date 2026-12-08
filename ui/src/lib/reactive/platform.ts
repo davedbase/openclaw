@@ -1,11 +1,8 @@
-import { createSignal, onCleanup, onSettled } from "solid-js";
+import { createEventSignal } from "@solid-primitives/event-listener";
+import { createMemo, createSignal, onCleanup, onSettled } from "solid-js";
 import { listen } from "./listener.ts";
 
 type BooleanListener = (value: boolean) => void;
-type BooleanSubscription = {
-  listeners: Set<BooleanListener>;
-  stop: () => void;
-};
 type MediaSubscription = {
   media: MediaQueryList;
   readers: number;
@@ -13,7 +10,6 @@ type MediaSubscription = {
   stop?: () => void;
 };
 const mediaQueries = new WeakMap<Document, Map<string, MediaSubscription>>();
-const visibility = new WeakMap<Document, BooleanSubscription>();
 
 /** Synchronous native reads share a query; only subscribers retain its change listener. */
 export function createMediaQuerySource(query: string) {
@@ -90,51 +86,12 @@ export function createMediaQuery(query: string, fallback = false) {
   return matches;
 }
 
-/** Share native visibility events; initial delivery belongs to each consumer's lifecycle. */
-export function subscribeDocumentVisibility(
-  ownerDocument: Document,
-  notify: BooleanListener,
-): () => void {
-  let subscription = visibility.get(ownerDocument);
-  if (!subscription) {
-    const listeners = new Set<BooleanListener>();
-    subscription = {
-      listeners,
-      stop: listen(ownerDocument, "visibilitychange", () => {
-        const value = ownerDocument.visibilityState !== "hidden";
-        const delivery = [...listeners];
-        for (const listener of delivery) {
-          if (listeners.has(listener)) {
-            try {
-              listener(value);
-            } catch (error) {
-              reportError(error);
-            }
-          }
-        }
-      }),
-    };
-    visibility.set(ownerDocument, subscription);
-  }
-  const current = subscription;
-  const entry: BooleanListener = (value) => notify(value);
-  current.listeners.add(entry);
-  return () => {
-    if (current.listeners.delete(entry) && current.listeners.size === 0) {
-      current.stop();
-      visibility.delete(ownerDocument);
-    }
-  };
-}
-
-/** Whether the document can present work; refresh on setup in case it changed before settlement. */
+/** Whether the document can present work; re-read on each native visibility change. */
 export function createDocumentVisibility() {
   const ownerDocument = document;
-  const [visible, setVisible] = createSignal(ownerDocument.visibilityState !== "hidden");
-  onSettled(() => {
-    const stop = subscribeDocumentVisibility(ownerDocument, setVisible);
-    setVisible(ownerDocument.visibilityState !== "hidden");
-    return stop;
+  const changed = createEventSignal(ownerDocument, "visibilitychange");
+  return createMemo(() => {
+    changed();
+    return ownerDocument.visibilityState !== "hidden";
   });
-  return visible;
 }

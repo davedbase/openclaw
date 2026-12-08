@@ -1,3 +1,4 @@
+import { createEventListener } from "@solid-primitives/event-listener";
 import { createPolled } from "@solid-primitives/timer";
 import type { JSX } from "@solidjs/web";
 import {
@@ -8,7 +9,6 @@ import {
   createSignal,
   Errored,
   latest,
-  onSettled,
 } from "solid-js";
 import type { UpdateRunServingIdentity } from "../../../src/infra/update-run-history-projection.ts";
 import type { UpdateRunRecord } from "../../../src/infra/update-run-record.ts";
@@ -34,7 +34,6 @@ import {
 import { registerSidebarAttentionEnglish } from "../i18n/locales/en-sidebar-attention.ts";
 import { registerUpdateActionsEnglish } from "../i18n/locales/en-update-actions.ts";
 import { registerEnglishCatalog, t } from "../lib/reactive/i18n.ts";
-import { listen } from "../lib/reactive/listener.ts";
 import "../styles/sidebar-update-card.css";
 import { sidebarAttentionFocusRef } from "./sidebar-attention-focus.ts";
 import { isUpdateRunAttentionVisible } from "./sidebar-attention-update.ts";
@@ -124,8 +123,10 @@ export function SidebarUpdateCard(
   let refreshPending: ReturnType<typeof refreshScope> | undefined;
   let targetCheckPending = false;
   const updateNativeAvailability = () => setNativeUpdateAvailable(hasNativeUpdateBridge());
-  onSettled(() =>
-    listen(window, NATIVE_UPDATE_AVAILABILITY_CHANGED_EVENT, updateNativeAvailability),
+  createEventListener(
+    () => window,
+    NATIVE_UPDATE_AVAILABILITY_CHANGED_EVENT,
+    updateNativeAvailability,
   );
   const now = createPolled(
     () => Date.now(),

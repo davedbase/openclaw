@@ -1,9 +1,9 @@
+import { eventListener } from "@solid-primitives/event-listener";
 import { createMemo, createUniqueId } from "solid-js";
 import { registerNativeLinkMenuEnglish } from "../i18n/locales/en-native-link-menu.ts";
 import { copyToClipboard } from "../lib/clipboard.ts";
 import { registerEnglishCatalog, t } from "../lib/reactive/i18n.ts";
 import { defineSolidBridge, type SolidBridgeElement } from "../lib/solid-bridge.ts";
-import { nativeListener } from "../lib/solid-native-listener.ts";
 import { showToast } from "../lib/toast.ts";
 import { activateMenuShortcut } from "./menu-shortcut-activation.ts";
 import { Icon } from "./solid/icon.tsx";
@@ -30,11 +30,11 @@ export const NativeLinkMenu = defineSolidBridge<Props>(
   (props) => {
     const id = createUniqueId();
     let menu: MenuHandle | undefined;
-    const shortcut = nativeListener(
+    const shortcut = eventListener([
       "keydown",
-      (event) => activateMenuShortcut(menu?.overlay.surface, event),
+      (event: KeyboardEvent) => activateMenuShortcut(menu?.overlay.surface, event),
       true,
-    );
+    ]);
     const actions = [
       ["inline", "s", "openInline", "panelRightOpen"],
       ["external", "b", "openExternal", "externalLink"],

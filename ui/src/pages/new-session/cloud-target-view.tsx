@@ -1,3 +1,4 @@
+import { eventListener } from "@solid-primitives/event-listener";
 import type { JSX } from "@solidjs/web";
 import { createMemo, For } from "solid-js";
 import type { WorkerMachineOption } from "../../../../packages/gateway-protocol/src/schema/environments.ts";
@@ -6,11 +7,10 @@ import {
   resolveCloudProfileIconData,
 } from "../../components/cloud-profile-icon-data.ts";
 import { CloudProfileIcon } from "../../components/solid/cloud-profile-icon.tsx";
-import { Icon, type IconName } from "../../components/solid/icon.tsx";
 import "../../components/tooltip.ts";
+import { Icon, type IconName } from "../../components/solid/icon.tsx";
 import { MenuHeading } from "../../components/solid/menu-heading.tsx";
 import { t } from "../../lib/reactive/i18n.ts";
-import { nativeListener } from "../../lib/solid-native-listener.ts";
 import { machineShapeText, type CloudChoiceMenuItemsOptions } from "./cloud-target.ts";
 import {
   cloudMachinesForOs,
@@ -125,14 +125,17 @@ export function SessionMenuItem(props: { item: NativeSessionMenuItem; submitting
       .join(", ");
   const accessibleDescription = () =>
     [accessibilityHints(), unavailableReason()].filter(Boolean).join(", ");
-  const select = nativeListener("click", (event) => {
-    if (props.item.disabled) {
-      event.preventDefault();
-      event.stopPropagation();
-      return;
-    }
-    props.item.onSelect();
-  });
+  const select = eventListener([
+    "click",
+    (event: MouseEvent) => {
+      if (props.item.disabled) {
+        event.preventDefault();
+        event.stopPropagation();
+        return;
+      }
+      props.item.onSelect();
+    },
+  ]);
   const row = () => (
     <button
       type="button"

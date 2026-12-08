@@ -1,4 +1,4 @@
-import { observeWindowMessage } from "../lib/reactive/window-message.ts";
+import { makeEventListener } from "@solid-primitives/event-listener";
 import { generateUUID } from "../lib/uuid.ts";
 import { buildWidgetInputShell, parseWidgetInputDocument } from "../lib/widget-input-document.ts";
 import { postWidgetTheme, registerWidgetThemeFrame } from "../lib/widget-theme.ts";
@@ -11,7 +11,7 @@ export function createCanvasWidgetInput(options: {
 }) {
   let ready = false;
   let renderedHtml = "";
-  let releaseMessages: (() => void) | undefined;
+  let listening = false;
   let releaseTheme: (() => void) | undefined;
 
   function sync(documentVisible: boolean) {
@@ -19,7 +19,7 @@ export function createCanvasWidgetInput(options: {
     if (!frame?.isConnected || !frame.contentWindow) {
       return;
     }
-    releaseMessages ??= observeWindowMessage(window, frame.contentWindow, handleMessage);
+    listening = true;
     const html = options.activeHtml();
     if (!ready || !documentVisible || html === undefined || html === renderedHtml) {
       return;
@@ -61,6 +61,12 @@ export function createCanvasWidgetInput(options: {
     }
   }
 
+  makeEventListener(window, "message", (event: MessageEvent) => {
+    if (listening) {
+      handleMessage(event);
+    }
+  });
+
   return {
     sync,
     createShell: () =>
@@ -71,8 +77,7 @@ export function createCanvasWidgetInput(options: {
     clear() {
       ready = false;
       renderedHtml = "";
-      releaseMessages?.();
-      releaseMessages = undefined;
+      listening = false;
       releaseTheme?.();
       releaseTheme = undefined;
     },

@@ -1,3 +1,4 @@
+import { eventListener } from "@solid-primitives/event-listener";
 import { createMemo, createSignal, For, onSettled } from "solid-js";
 import {
   normalizeSessionIconValue,
@@ -8,7 +9,6 @@ import {
 } from "../../../packages/gateway-protocol/src/session-agent-status.js";
 import { registerSessionMenuEnglish } from "../i18n/locales/en-session-menu.ts";
 import { t } from "../lib/reactive/i18n.ts";
-import { nativeListener } from "../lib/solid-native-listener.ts";
 import {
   SESSION_ICON_EMOJI_CHOICES as EMOJI_CHOICES,
   sessionEmojiPickerShortcut,
@@ -108,7 +108,7 @@ export function AppearancePicker(props: AppearancePickerProps) {
       ref={[
         props.controlRef?.(),
         (element) => choices.set(slot, element),
-        nativeListener("click", (event) => props.onSelect(event, icon)),
+        eventListener(["click", (event: MouseEvent) => props.onSelect(event, icon)]),
       ]}
     >
       {icon === null ? <Icon name="circleX" /> : glyph ? <SessionIconGraphic icon={icon} /> : icon}
@@ -162,7 +162,10 @@ export function AppearancePicker(props: AppearancePickerProps) {
                 ref={[
                   props.controlRef?.(),
                   (element) => colors.set(color, element),
-                  nativeListener("click", (event) => props.onSelectColor(event, color)),
+                  eventListener([
+                    "click",
+                    (event: MouseEvent) => props.onSelectColor(event, color),
+                  ]),
                 ]}
               >
                 <span
@@ -191,16 +194,18 @@ export function AppearancePicker(props: AppearancePickerProps) {
           inert={!props.mobile && props.mode !== "grid"}
           role="group"
           aria-label={t("sessionsView.setIconMenu")}
-          ref={nativeListener("keydown", (event) =>
-            handleAppearanceGridKeydown(
-              event,
-              [...choices.values()]
-                .filter((button) => button.isConnected && !button.disabled)
-                .toSorted((a, b) =>
-                  a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
-                ),
-            ),
-          )}
+          ref={eventListener([
+            "keydown",
+            (event: KeyboardEvent) =>
+              handleAppearanceGridKeydown(
+                event,
+                [...choices.values()]
+                  .filter((button) => button.isConnected && !button.disabled)
+                  .toSorted((a, b) =>
+                    a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
+                  ),
+              ),
+          ])}
         >
           <MenuHeading
             class="session-menu__icon-section-label"
@@ -225,7 +230,7 @@ export function AppearancePicker(props: AppearancePickerProps) {
               ref={[
                 props.controlRef?.(),
                 (element) => choices.set("", (custom = element)),
-                nativeListener("click", (event) => props.onShowCustom(event)),
+                eventListener(["click", (event: MouseEvent) => props.onShowCustom(event)]),
               ]}
             >
               <Icon name="moreHorizontal" />
@@ -251,7 +256,10 @@ export function AppearancePicker(props: AppearancePickerProps) {
               class="session-menu__icon-back"
               data-form-control
               aria-label={t("common.back")}
-              ref={[props.controlRef?.(), nativeListener("click", (event) => props.onBack(event))]}
+              ref={[
+                props.controlRef?.(),
+                eventListener(["click", (event: MouseEvent) => props.onBack(event)]),
+              ]}
             >
               <Icon name="arrowLeft" />
             </button>
@@ -282,16 +290,19 @@ export function AppearancePicker(props: AppearancePickerProps) {
               ref={[
                 props.controlRef?.(),
                 (element) => (input = element),
-                nativeListener("keydown", (event) => {
-                  if (event.key !== "Enter" || event.isComposing || event.keyCode === 229) {
-                    return;
-                  }
-                  event.preventDefault();
-                  event.stopPropagation();
-                  if (accepted() && !props.disabled) {
-                    props.onApply(event);
-                  }
-                }),
+                eventListener([
+                  "keydown",
+                  (event: KeyboardEvent) => {
+                    if (event.key !== "Enter" || event.isComposing || event.keyCode === 229) {
+                      return;
+                    }
+                    event.preventDefault();
+                    event.stopPropagation();
+                    if (accepted() && !props.disabled) {
+                      props.onApply(event);
+                    }
+                  },
+                ]),
               ]}
             />
             <button
@@ -299,7 +310,10 @@ export function AppearancePicker(props: AppearancePickerProps) {
               class="session-menu__icon-set"
               data-form-control
               disabled={!accepted() || props.disabled}
-              ref={[props.controlRef?.(), nativeListener("click", (event) => props.onApply(event))]}
+              ref={[
+                props.controlRef?.(),
+                eventListener(["click", (event: MouseEvent) => props.onApply(event)]),
+              ]}
             >
               {t("sessionsView.customEmojiSet")}
             </button>
@@ -329,7 +343,10 @@ export function AppearancePicker(props: AppearancePickerProps) {
             data-form-control
             disabled={props.disabled || props.colorDisabled}
             title={props.disabledReason ?? props.colorDisabledReason}
-            ref={[props.controlRef?.(), nativeListener("click", (event) => props.onReset(event))]}
+            ref={[
+              props.controlRef?.(),
+              eventListener(["click", (event: MouseEvent) => props.onReset(event)]),
+            ]}
           >
             {props.mobile && <Icon name="rotateCcw" />}
             {t("sessionsView.resetAppearance")}

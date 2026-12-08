@@ -1,10 +1,10 @@
+import { makeEventListener } from "@solid-primitives/event-listener";
 import { createMemo, For, onSettled, Show, type Accessor } from "solid-js";
 import { IconButton } from "../../../components/solid/icon-button.tsx";
 import { Icon } from "../../../components/solid/icon.tsx";
 import { registerChatComposerEnglish } from "../../../i18n/locales/en-chat-composer.ts";
 import type { HumanMention } from "../../../lib/chat/chat-types.ts";
 import { elementRef } from "../../../lib/reactive/element-ref.ts";
-import { observeFontLoading } from "../../../lib/reactive/font-loading.ts";
 import { registerEnglishCatalog, t } from "../../../lib/reactive/i18n.ts";
 import { createResizeObserver } from "../../../lib/reactive/observers.ts";
 import { ChatAuthorAvatar } from "./chat-author-avatar.ts";
@@ -70,8 +70,10 @@ function mentionOverflow(
   }, sync);
   onSettled(() => {
     sync();
-    return observeFontLoading(document.fonts, sync);
   });
+  if (document.fonts) {
+    makeEventListener(document.fonts, "loadingdone", sync);
+  }
   return (node: HTMLElement) => {
     element = node;
   };

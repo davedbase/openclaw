@@ -1,3 +1,4 @@
+import { eventListener } from "@solid-primitives/event-listener";
 import { Errored, For, Loading, Show, createMemo, createSignal, latest } from "solid-js";
 import { SESSION_COMMUNICATION_MODES } from "../../../packages/gateway-protocol/src/session-communication.js";
 import { foldSearchCase } from "../../../src/shared/search-case.js";
@@ -7,7 +8,6 @@ import { formatUiError } from "../lib/format-error.ts";
 import { t } from "../lib/reactive/i18n.ts";
 import { createIntersectionObserver } from "../lib/reactive/observers.ts";
 import { sessionOwnerInitials, type SessionOwnerOption } from "../lib/session-owner.ts";
-import { nativeListener } from "../lib/solid-native-listener.ts";
 import type {
   SessionMenuActions,
   SessionManagementActionKind,
@@ -129,7 +129,7 @@ export function useSessionMenuDetails(
     content: (
       <div
         class="people-menu__search"
-        ref={nativeListener("click", (event) => event.stopPropagation())}
+        ref={eventListener(["click", (event: MouseEvent) => event.stopPropagation()])}
       >
         <HeaderSearch
           label={t("sessionsView.searchPeople")}
@@ -208,15 +208,21 @@ export function useSessionMenuDetails(
               <div class="session-menu__communication-picker" role="group" aria-label={label()}>
                 <For each={SESSION_COMMUNICATION_MODES}>
                   {(mode) => {
-                    const click = nativeListener("click", (event) => {
-                      event.stopPropagation();
-                      actions.handleSelect(`communication:${direction}:${mode}`);
-                    });
-                    const keydown = nativeListener("keydown", (event) => {
-                      if (event.key !== "Escape" && event.key !== "Tab") {
+                    const click = eventListener([
+                      "click",
+                      (event: MouseEvent) => {
                         event.stopPropagation();
-                      }
-                    });
+                        actions.handleSelect(`communication:${direction}:${mode}`);
+                      },
+                    ]);
+                    const keydown = eventListener([
+                      "keydown",
+                      (event: KeyboardEvent) => {
+                        if (event.key !== "Escape" && event.key !== "Tab") {
+                          event.stopPropagation();
+                        }
+                      },
+                    ]);
                     return (
                       <button
                         type="button"

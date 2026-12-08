@@ -2,7 +2,6 @@ import { createEffect, onCleanup, useContext, type Accessor } from "solid-js";
 import { isMobileNavLayout } from "../app/mobile-nav-layout.ts";
 import { listen } from "../lib/reactive/listener.ts";
 import { observeResize } from "../lib/reactive/observers.ts";
-import { observeWindowResize } from "../lib/reactive/window-resize.ts";
 import { ContentPresentation } from "../lib/solid/presentation.ts";
 import {
   subscribeTranscriptScroll,
@@ -286,7 +285,7 @@ function createDisclosure(
     if (window) {
       // Only viewport changes can clamp a retained manual extent. Streamed card
       // revisions cannot resize it, even when the revised note is shorter.
-      stopViewportResize = observeWindowResize(window, clampExtent);
+      stopViewportResize = listen(window, "resize", clampExtent);
     }
     stopResize = observeResize([body], clampExtent);
   }

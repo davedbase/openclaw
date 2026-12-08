@@ -1,7 +1,6 @@
 import { truncateUtf16Safe } from "@openclaw/normalization-core/utf16-slice";
 import { createMemo, createSignal, onSettled, Show } from "solid-js";
 import { markdownContentHtml } from "../lib/markdown-content.ts";
-import { observeFontLoading } from "../lib/reactive/font-loading.ts";
 import { i18nRevision } from "../lib/reactive/i18n.ts";
 import { createLayoutMeasurement } from "../lib/reactive/layout-measurement.ts";
 import { createMarkdownRef } from "./markdown-dom-ref.ts";
@@ -27,12 +26,13 @@ export function ProgressCardMarkdown(props: {
   const container = document.createElement("div");
   container.className = "session-progress-card__markdown sidebar-markdown";
   const [layoutRevision, setLayoutRevision] = createSignal(0);
-  const schedulePreview = createLayoutMeasurement(
+  createLayoutMeasurement(
     () => props.previewLines,
     () => () => setLayoutRevision((revision) => revision + 1),
     {
       targets: (lines) => (lines ? [container] : []),
       changeTiming: "sync",
+      fonts: true,
     },
   );
   const markdown = createMarkdownRef(() => {
@@ -49,9 +49,6 @@ export function ProgressCardMarkdown(props: {
     };
   });
   markdown(container);
-  onSettled(() =>
-    props.previewLines ? observeFontLoading(document.fonts, schedulePreview) : undefined,
-  );
   // This dedicated island contains only the reconciler's foreign Markdown DOM.
   onSettled(() =>
     props.registerControls?.(() =>

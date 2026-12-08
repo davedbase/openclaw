@@ -1,3 +1,4 @@
+import { createEventListener } from "@solid-primitives/event-listener";
 import {
   children,
   createMemo,
@@ -512,11 +513,13 @@ function renderPageContent(host: PageHost, shell: NewSessionPageProps) {
   const readMobileComposer = () =>
     mergeChatPageChrome(isMobileNavLayout(), host.closest(".shell--onboarding") !== null);
   const [mobileComposer, setMobileComposer] = createSignal(readMobileComposer());
-  onSettled(() =>
-    listen(host.ownerDocument.defaultView!, "resize", () => {
+  createEventListener(
+    () => host.ownerDocument.defaultView!,
+    "resize",
+    () => {
       setChatHeader(readChatHeader());
       setMobileComposer(readMobileComposer());
-    }),
+    },
   );
   const panel = () => page().attachmentPanel;
   const lightbox = () => page().imageLightbox;

@@ -1,3 +1,4 @@
+import { eventListener } from "@solid-primitives/event-listener";
 import { Show, createMemo, onSettled } from "solid-js";
 import { SessionColorDot } from "../../../components/session-color.tsx";
 import { GatewayStatus } from "../../../components/solid/gateway-status.tsx";
@@ -5,8 +6,8 @@ import { Icon } from "../../../components/solid/icon.tsx";
 import { AgentIdentityAvatar } from "../../../components/solid/identity-avatar.tsx";
 import { Menu, type MenuItem } from "../../../components/solid/menu.tsx";
 import { useScrollState } from "../../../components/solid/scroll-state.ts";
-import { SessionTitlePlaceholder } from "../../../components/solid/session-title-placeholder.tsx";
 import "../../../components/workspace-icon.tsx";
+import { SessionTitlePlaceholder } from "../../../components/solid/session-title-placeholder.tsx";
 import { registerChatSessionEnglish } from "../../../i18n/locales/en-chat-session.ts";
 import {
   clearCompositionEnd,
@@ -15,7 +16,6 @@ import {
 } from "../../../lib/ime.ts";
 import { registerEnglishCatalog, t } from "../../../lib/reactive/i18n.ts";
 import { isSessionTitlePending } from "../../../lib/session-display.ts";
-import { nativeListener } from "../../../lib/solid-native-listener.ts";
 import type { ChatPaneHeaderProps } from "./chat-pane-header.types.ts";
 import { ChatSessionPublicIndicator } from "./chat-session-sharing-shared.tsx";
 
@@ -236,7 +236,7 @@ export function SessionRenameInput(
       placeholder={t("chat.sessionHeader.renameInputPlaceholder")}
       onInput={(event) => props.onRenameInput(event.currentTarget.value)}
       onCompositionEnd={recordCompositionEnd}
-      ref={[(element) => (input = element), nativeListener("keyup", clearCompositionEnd)]}
+      ref={[(element) => (input = element), eventListener(["keyup", clearCompositionEnd])]}
       onKeyDown={(event) => {
         if (isComposingKeyboardEvent(event)) {
           return;

@@ -1,3 +1,4 @@
+import { createEventListener } from "@solid-primitives/event-listener";
 import {
   createSignal,
   Errored,
@@ -15,7 +16,6 @@ import {
   retryStaleChunkReloadWhenReachable,
 } from "../app/stale-chunk-reload.ts";
 import { t } from "../lib/reactive/i18n.ts";
-import { listen } from "../lib/reactive/listener.ts";
 import type { JSX } from "../types/solid-elements.d.ts";
 import type { AssistantPanelOwner } from "./assistant-panel-controller.ts";
 import { AssistantPanelLoading } from "./assistant-panel-loading.tsx";
@@ -39,7 +39,11 @@ export function AssistantPanelView(props: {
   // pushes chat boot JS over its size budget.
   const media = matchMedia("(max-width: 640px)");
   const [phone, setPhone] = createSignal(media.matches);
-  onSettled(() => listen(media, "change", () => setPhone(media.matches)));
+  createEventListener(
+    () => media,
+    "change",
+    () => setPhone(media.matches),
+  );
   const waitingForHome = () => state().destination() === "home" && !state().homeStarted();
   const contentActive = () => visible() && !waitingForHome();
   const session = () => {

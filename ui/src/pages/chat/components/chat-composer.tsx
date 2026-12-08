@@ -1,3 +1,4 @@
+import { createEventListener } from "@solid-primitives/event-listener";
 import {
   createEffect,
   createMemo,
@@ -9,7 +10,6 @@ import {
   untrack,
 } from "solid-js";
 import { useOptionalApplication } from "../../../lib/reactive/context.ts";
-import { listen } from "../../../lib/reactive/listener.ts";
 import { projectOwner } from "../../../lib/reactive/projection.ts";
 import { navigateToModelProvider } from "../../model-providers/navigation.ts";
 import { readComposerRunProgress } from "../chat-run-working.ts";
@@ -216,8 +216,10 @@ function PaneComposer(props: ChatComposerProps & { questions: ComposerQuestions 
       release();
     };
   });
-  onSettled(() =>
-    listen(document, "visibilitychange", () => prediction.sync(readPredictionSource())),
+  createEventListener(
+    () => document,
+    "visibilitychange",
+    () => prediction.sync(readPredictionSource()),
   );
   onSettled(() => {
     const stop = () => context().stopRunFromEscape();

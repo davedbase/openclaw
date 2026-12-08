@@ -1,6 +1,6 @@
+import { eventListener } from "@solid-primitives/event-listener";
 import { createContext, createUniqueId, onSettled, useContext } from "solid-js";
 import { isComposingKeyboardEvent } from "../../lib/ime.ts";
-import { nativeListener } from "../../lib/solid-native-listener.ts";
 
 export const PickerNavigation = createContext<ReturnType<typeof createPickerNavigation> | null>(
   null,
@@ -92,7 +92,7 @@ export function pickerOptionRef() {
     return () => {};
   }
   let row: HTMLElement;
-  const hover = nativeListener("pointermove", () => navigation.hover(row));
+  const hover = eventListener(["pointermove", () => navigation.hover(row)]);
   onSettled(() => () => navigation.remove(row));
   return (node: HTMLElement) => {
     row = node;

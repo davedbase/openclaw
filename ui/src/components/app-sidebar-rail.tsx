@@ -1,3 +1,4 @@
+import { eventListener } from "@solid-primitives/event-listener";
 import type { JSX } from "@solidjs/web";
 import { createMemo, createSignal, For, lazy, Loading, Show, onSettled } from "solid-js";
 import {
@@ -20,7 +21,6 @@ import { elementRef } from "../lib/reactive/element-ref.ts";
 import { t } from "../lib/reactive/i18n.ts";
 import { listen } from "../lib/reactive/listener.ts";
 import { forgetSectionLocation } from "../lib/section-navigation.ts";
-import { nativeListener } from "../lib/solid-native-listener.ts";
 import { navigationItemCurrent } from "../plugins/navigation-sections.ts";
 import { isSidebarRouteActive } from "./app-sidebar-nav-menus.tsx";
 import { SidebarPagesMenu, sidebarNavigationClick } from "./app-sidebar-pages.tsx";
@@ -563,7 +563,7 @@ function renderRailPin(
             pin = element;
             host.sidebarMenus.railPins.set(serialized, element);
           },
-          nativeListener("click", captureClick, true),
+          eventListener(["click", captureClick, true]),
         ]}
         class={[
           "sidebar-rail__pin",

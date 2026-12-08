@@ -1,3 +1,4 @@
+import { eventListener } from "@solid-primitives/event-listener";
 import type { JSX } from "@solidjs/web";
 import { Show, createMemo, createSignal } from "solid-js";
 import type { OverlayPlacement } from "../../components/overlay-anchor.ts";
@@ -16,7 +17,6 @@ import {
   recordCompositionEnd,
 } from "../../lib/ime.ts";
 import { t } from "../../lib/reactive/i18n.ts";
-import { nativeListener } from "../../lib/solid-native-listener.ts";
 
 export type UsageValueOption = {
   value: string;
@@ -91,28 +91,31 @@ export function createUsageValuePicker(config: UsageValuePickerConfig, closeMenu
   });
   const selectedCount = () =>
     config.options().filter((option) => config.isSelected(option.value)).length;
-  const searchKeydown = nativeListener("keydown", (event) => {
-    if (event.key !== "Enter") {
-      return;
-    }
-    if (isComposingKeyboardEvent(event)) {
+  const searchKeydown = eventListener([
+    "keydown",
+    (event: KeyboardEvent) => {
+      if (event.key !== "Enter") {
+        return;
+      }
+      if (isComposingKeyboardEvent(event)) {
+        event.stopPropagation();
+        return;
+      }
+      if (!query().trim()) {
+        return;
+      }
+      const first = rows().all[0];
+      if (!first) {
+        return;
+      }
+      event.preventDefault();
       event.stopPropagation();
-      return;
-    }
-    if (!query().trim()) {
-      return;
-    }
-    const first = rows().all[0];
-    if (!first) {
-      return;
-    }
-    event.preventDefault();
-    event.stopPropagation();
-    config.onToggle(first.value);
-    if (!config.multiple) {
-      closeMenu?.();
-    }
-  });
+      config.onToggle(first.value);
+      if (!config.multiple) {
+        closeMenu?.();
+      }
+    },
+  ]);
   const searchEntry: MenuEntry = {
     kind: "content",
     id: `${config.id}:search`,

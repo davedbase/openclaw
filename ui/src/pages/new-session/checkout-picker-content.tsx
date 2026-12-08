@@ -1,9 +1,9 @@
+import { eventListener } from "@solid-primitives/event-listener";
 import { createMemo, createSignal, Errored, For, Loading, onSettled, type Element } from "solid-js";
 import { Icon } from "../../components/solid/icon.tsx";
 import { Popover } from "../../components/solid/popover.tsx";
 import { isComposingKeyboardEvent } from "../../lib/ime.ts";
 import { t } from "../../lib/reactive/i18n.ts";
-import { nativeListener } from "../../lib/solid-native-listener.ts";
 import { HoverMarquee } from "../../lib/solid/hover-marquee.tsx";
 import { SessionMenuItem } from "./cloud-target-view.tsx";
 import { isWorktreeNameValid } from "./create-params.ts";
@@ -209,10 +209,13 @@ function WorktreeFields(props: {
                             button = node;
                             suggestionRefs.set(branch().name, node);
                           },
-                          nativeListener("click", () => {
-                            props.params.place.setBaseRef(branch().name);
-                            closeSuggestions();
-                          }),
+                          eventListener([
+                            "click",
+                            () => {
+                              props.params.place.setBaseRef(branch().name);
+                              closeSuggestions();
+                            },
+                          ]),
                         ]}
                       >
                         <HoverMarquee
@@ -256,7 +259,7 @@ function WorktreeFields(props: {
             }
             value={props.params.place.worktreeName}
             onInput={(event) => props.params.place.setWorktreeName(event.currentTarget.value)}
-            ref={[(node) => (nameInput = node), nativeListener("keydown", handleFieldKeydown)]}
+            ref={[(node) => (nameInput = node), eventListener(["keydown", handleFieldKeydown])]}
           />
         </label>
       )}

@@ -1,4 +1,5 @@
 import { truncateUtf16Safe } from "@openclaw/normalization-core/utf16-slice";
+import { createEventListener } from "@solid-primitives/event-listener";
 import { createMemo, createSignal, Loading, onSettled, Show } from "solid-js";
 import { formatChatWorkContext } from "../../../src/chat/work-context.js";
 import { chatInputOwnerForContext } from "../app/chat-input-owner.ts";
@@ -6,7 +7,6 @@ import { registerAssistantContextEnglish } from "../i18n/locales/en-assistant-co
 import { projectGateway } from "../lib/reactive/application.ts";
 import { useApplication } from "../lib/reactive/context.ts";
 import { registerEnglishCatalog, t } from "../lib/reactive/i18n.ts";
-import { listen } from "../lib/reactive/listener.ts";
 import {
   homeSessionRequiresConfirmation,
   resolveHomeSession,
@@ -109,10 +109,9 @@ export function HomeSession(input: Partial<Props>) {
       : null;
   };
   const updateSelectionAvailability = () => setSelectionAvailable(Boolean(externalSelection()));
+  createEventListener(() => document, "selectionchange", updateSelectionAvailability);
   onSettled(() => {
-    const stop = listen(document, "selectionchange", updateSelectionAvailability);
     updateSelectionAvailability();
-    return stop;
   });
   const attachSelectionText = (text: string, focus = false): boolean => {
     if (!text.trim()) {

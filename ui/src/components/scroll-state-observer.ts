@@ -1,6 +1,5 @@
 import { i18n } from "../i18n/lib/translate.ts";
 import { cancelLayout, scheduleLayout } from "../lib/layout-frame.ts";
-import { observeFontLoading } from "../lib/reactive/font-loading.ts";
 import { listen } from "../lib/reactive/listener.ts";
 
 export type ScrollState = { scrollable: boolean; atStart: boolean; atEnd: boolean };
@@ -91,7 +90,7 @@ export function observeScrollState(
     if (fonts) {
       // Font metrics can change the overflow without resizing the viewport.
       // The initial frame covers loaded fonts without forcing style through fonts.ready.
-      group.stopFonts = observeFontLoading(fonts, () => schedule(element));
+      group.stopFonts = listen(fonts, "loadingdone", () => schedule(element));
     }
     if (!resizeObserver) {
       resizeObserver = new ResizeObserver((resized) => {

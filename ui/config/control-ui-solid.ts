@@ -47,7 +47,8 @@ export function controlUiSolidPlugin(include: FilterPattern = /\.[jt]sx$/u): Plu
                   "@solidjs/signals",
                   "@solidjs/web",
                   "@solidjs/testing-library",
-                  /^@solid-primitives\//u,
+                  // Primitives import solid-js; inline them onto the same test runtime.
+                  "@solid-primitives",
                 ],
               },
             },

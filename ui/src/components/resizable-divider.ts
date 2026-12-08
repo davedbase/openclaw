@@ -1,8 +1,8 @@
+import { makeEventListener } from "@solid-primitives/event-listener";
 import { spread } from "@solidjs/web";
 import { t } from "../lib/reactive/i18n.ts";
 import { createPointerDrag } from "../lib/reactive/pointer-drag.ts";
 import { defineSolidBridge, type SolidBridgeElement } from "../lib/solid-bridge.ts";
-import { nativeListener } from "../lib/solid-native-listener.ts";
 import "./resizable-divider.css";
 
 type ResizableDividerProps = {
@@ -161,8 +161,8 @@ defineSolidBridge<ResizableDividerProps>(
       }
     }
 
-    nativeListener("pointerdown", handlePointerDown)(host);
-    nativeListener("keydown", handleKeyDown)(host);
+    makeEventListener(host, "pointerdown", handlePointerDown);
+    makeEventListener(host, "keydown", handleKeyDown);
     spread(
       host,
       () => ({

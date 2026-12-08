@@ -1,14 +1,14 @@
 /** @jsxImportSource @solidjs/web */
 import type { CronJob } from "@openclaw/gateway-protocol";
 import type { WorkboardMetadata } from "@openclaw/workboard-contract";
-import { Show, onSettled } from "solid-js";
+import { createEventListener } from "@solid-primitives/event-listener";
+import { Show } from "solid-js";
 import type { GatewayBrowserClient } from "../../api/gateway.ts";
 import { icons } from "../../components/icons.tsx";
 import { workboardHost } from "../../host.ts";
 import { t } from "../../i18n/index.ts";
 import { formatUiError } from "../../lib/format-error.ts";
 import { formatDurationCompact } from "../../lib/format.ts";
-import { listen } from "../../lib/listener.ts";
 import { automationNextRunTime } from "./view-card-time.tsx";
 import { formatUpdatedTime, type BoardAutomationState } from "./view-helpers.tsx";
 import { workboardPopoverRef } from "./view-popover.ts";
@@ -310,7 +310,11 @@ function BoardAutomationLink(props: {
 }) {
   let link!: HTMLAnchorElement;
   // Navigation admission must precede native listeners and the browser's default action.
-  onSettled(() => listen(link, "click", (event) => props.onNavigate?.(event)));
+  createEventListener(
+    () => link,
+    "click",
+    (event: MouseEvent) => props.onNavigate?.(event),
+  );
   return (
     <a
       ref={(element) => {

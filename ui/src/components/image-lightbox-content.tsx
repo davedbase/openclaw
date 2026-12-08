@@ -1,10 +1,10 @@
 import Panzoom, { type PanzoomObject } from "@panzoom/panzoom";
+import { eventListener } from "@solid-primitives/event-listener";
 import { createEffect, createMemo, createSignal, onSettled, Show, useContext } from "solid-js";
 import { registerChatMediaEnglish } from "../i18n/locales/en-chat-media.ts";
 import { elementRef } from "../lib/reactive/element-ref.ts";
 import { t, registerEnglishCatalog } from "../lib/reactive/i18n.ts";
 import { listen } from "../lib/reactive/listener.ts";
-import { nativeListener } from "../lib/solid-native-listener.ts";
 import { ImageLightboxHost } from "./image-lightbox-context.ts";
 import {
   downloadLightboxImage,
@@ -540,7 +540,7 @@ export function ImageLightboxContent(props: ImageLightboxProps) {
             : t("chat.imageLightbox.label", { title: title() })
         }
         onModal-cancel={emitClose}
-        ref={nativeListener("keydown", handleKeydown, true)}
+        ref={eventListener(["keydown", handleKeydown, true])}
       >
         <LightboxChrome
           focusableRef={focusableRef}
@@ -583,8 +583,8 @@ export function ImageLightboxContent(props: ImageLightboxProps) {
               (element) => {
                 stageElement = element;
               },
-              nativeListener("pointerdown", handleStagePointerDown, true),
-              nativeListener("wheel", handleWheel, { passive: false }),
+              eventListener(["pointerdown", handleStagePointerDown, true]),
+              eventListener(["wheel", handleWheel, { passive: false }]),
             ]}
             onPointerMove={handleStagePointerMove}
             onPointerUp={handleStagePointerUp}

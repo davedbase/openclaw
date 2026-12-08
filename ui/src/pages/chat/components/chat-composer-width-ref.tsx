@@ -1,6 +1,6 @@
+import { createEventListener } from "@solid-primitives/event-listener";
 import { createSignal, lazy, onSettled, Show } from "solid-js";
 import { createLayoutMeasurement } from "../../../lib/reactive/layout-measurement.ts";
-import { listen } from "../../../lib/reactive/listener.ts";
 
 export type ComposerWidthOptions = {
   chatMessageMaxWidth?: string | null;
@@ -56,14 +56,11 @@ function ColumnCap(props: {
       [props.shell(), transcript].filter((node): node is HTMLElement => Boolean(node)),
     changeTiming: "sync",
   });
+  // Release a mobile cap before paint, rather than a frame after ResizeObserver delivery.
+  createEventListener(() => window, "resize", cap);
   onSettled(() => {
     schedule();
-    // Release a mobile cap before paint, rather than a frame after ResizeObserver delivery.
-    const stopResize = listen(window, "resize", cap);
-    return () => {
-      stopResize();
-      props.shell()?.style.removeProperty("max-width");
-    };
+    return () => props.shell()?.style.removeProperty("max-width");
   });
   return null;
 }

@@ -1,6 +1,5 @@
 import { listen } from "../../../lib/reactive/listener.ts";
 import { observeIntersection, observeResize } from "../../../lib/reactive/observers.ts";
-import { subscribeDocumentVisibility } from "../../../lib/reactive/platform.ts";
 
 export type MicrophoneMeterStatus = "listening" | "connecting" | "thinking";
 type MotionSource = { read(): boolean; subscribe(notify: (value: boolean) => void): () => void };
@@ -193,8 +192,8 @@ export function createMicrophoneMeter(
   // Readiness belongs to this canvas, so retiring a keyed predecessor cannot
   // hide its successor. The host stays in place.
   const stops = [
-    subscribeDocumentVisibility(document, (next) => {
-      visible = next;
+    listen(document, "visibilitychange", () => {
+      visible = document.visibilityState !== "hidden";
       syncVisibility();
     }),
     reducedMotion.subscribe((next) => {

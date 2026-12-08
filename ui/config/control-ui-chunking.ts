@@ -102,7 +102,6 @@ export function controlUiStableChunkName(id: string): string | undefined {
     case "ui/src/components/sandbox-host.ts":
     case "ui/src/components/mcp-app-security.ts":
     case "ui/src/lib/widget-sandbox-host.ts":
-    case "ui/src/lib/reactive/window-message.ts":
       // Shared sandbox transport helpers otherwise add a separate HTTP wave to Board.
       return "widget-sandbox-runtime";
     case "ui/src/components/modal-dialog.tsx":

@@ -1,4 +1,5 @@
 import { readMissingScopeError } from "@openclaw/gateway-client/browser";
+import { eventListener } from "@solid-primitives/event-listener";
 import {
   action,
   createMemo,
@@ -20,7 +21,6 @@ import { registerSessionOrganizationEnglish } from "../i18n/locales/en-session-o
 import { formatUiError } from "../lib/format-error.ts";
 import { pathDisplayName } from "../lib/path-display.ts";
 import { registerEnglishCatalog, t } from "../lib/reactive/i18n.ts";
-import { nativeListener } from "../lib/solid-native-listener.ts";
 import { PlaceBrowserState } from "../pages/new-session/place-browser-state.ts";
 import { PlaceBrowser } from "../pages/new-session/place-browser.tsx";
 import "../styles/new-session.css";
@@ -251,7 +251,7 @@ export function showSessionGroupDefaultsDialog(options: Options): Promise<void> 
               data-popover="close"
               aria-pressed={!trimmedCwd() ? "true" : "false"}
               disabled={saving()}
-              ref={[nativeListener("click", () => applyFolder("")), (el) => (rootButton = el)]}
+              ref={[eventListener(["click", () => applyFolder("")]), (el) => (rootButton = el)]}
             >
               <span class="session-menu__icon" aria-hidden="true">
                 <Icon name="folder" />

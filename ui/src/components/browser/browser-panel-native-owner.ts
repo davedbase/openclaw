@@ -11,9 +11,8 @@ import {
   subscribeNativeOverlayOcclusion,
   type NativeOverlayOcclusion,
 } from "../../lib/native-overlay-occlusion.ts";
-import { observeDocumentScroll } from "../../lib/reactive/document-scroll.ts";
+import { listen } from "../../lib/reactive/listener.ts";
 import { observeIntersection, observeResize } from "../../lib/reactive/observers.ts";
-import { observeWindowResize } from "../../lib/reactive/window-resize.ts";
 import { generateUUID } from "../../lib/uuid.ts";
 import { readBrowserInspectedNode, type BrowserPanelTab } from "./browser-client.ts";
 import type { BrowserPanelInputOwner } from "./browser-panel-input-owner.ts";
@@ -308,8 +307,9 @@ export function createBrowserPanelNative(controller: BrowserPanelNativeHost) {
               schedule();
             })
           : undefined;
-      const stopScroll = observeDocumentScroll(document, schedule);
-      const stopResize = observeWindowResize(window, schedule);
+      // Capture descendant scrollers too; native view coordinates are viewport-relative.
+      const stopScroll = listen(document, "scroll", schedule, { capture: true, passive: true });
+      const stopResize = listen(window, "resize", schedule);
       presentation.update();
       return () => {
         presentation.hide();

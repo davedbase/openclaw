@@ -1,3 +1,4 @@
+import { createEventListener } from "@solid-primitives/event-listener";
 import { For, Show, createMemo, createSignal, onSettled } from "solid-js";
 import { Checkbox } from "../../components/solid/checkbox.tsx";
 import { HeaderSearchField } from "../../components/solid/header-search.tsx";
@@ -6,7 +7,6 @@ import { Icon } from "../../components/solid/icon.tsx";
 import { Popover } from "../../components/solid/popover.tsx";
 import { SessionOwnerChip } from "../../components/solid/session-owner-chip.tsx";
 import { t } from "../../lib/reactive/i18n.ts";
-import { listen } from "../../lib/reactive/listener.ts";
 import type { SessionCreatedActor } from "../../lib/session-owner.ts";
 import { foldSearchText as fold, matchFoldedQuery } from "../../lib/text-match.ts";
 import type { DashboardGalleryFilters, DashboardGalleryHandlers } from "./gallery-filters.ts";
@@ -32,7 +32,11 @@ const PHONE_QUERY = "(max-width: 768px)";
 export function DashboardSearch(props: { query: string; onQueryChange: (query: string) => void }) {
   const media = typeof matchMedia === "function" ? matchMedia(PHONE_QUERY) : null;
   const [phone, setPhone] = createSignal(media?.matches ?? false);
-  onSettled(() => (media ? listen(media, "change", () => setPhone(media.matches)) : undefined));
+  createEventListener(
+    () => media ?? undefined,
+    "change",
+    () => setPhone(media?.matches ?? false),
+  );
   const [open, setOpen] = createSignal(false);
   let toggle: HTMLButtonElement | undefined;
   const close = () => {

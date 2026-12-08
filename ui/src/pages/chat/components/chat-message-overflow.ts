@@ -1,5 +1,5 @@
+import { makeEventListener } from "@solid-primitives/event-listener";
 import { onSettled } from "solid-js";
-import { observeFontLoading } from "../../../lib/reactive/font-loading.ts";
 import { createResizeObserver } from "../../../lib/reactive/observers.ts";
 import { findMessageDisclosureLine, type MessageTextRect } from "./chat-message-disclosure.ts";
 
@@ -66,13 +66,14 @@ export function messageOverflowRef(
     const { text } = getNodes();
     return connected && current ? [current, ...(text ? [text] : [])] : [];
   }, update);
+  if (document.fonts) {
+    // Font metrics can change without resizing tightly spaced retained text.
+    makeEventListener(document.fonts, "loadingdone", update);
+  }
   onSettled(() => {
     // Sibling toggle refs are attached before the initial batched measurement.
     update();
-    // Font metrics can change without resizing tightly spaced retained text.
-    const stopFontsLoaded = observeFontLoading(document.fonts, update);
     return () => {
-      stopFontsLoaded?.();
       if (measurement) {
         pendingOverflowMeasurements.delete(measurement);
         measurement = undefined;

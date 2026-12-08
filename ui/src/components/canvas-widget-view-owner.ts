@@ -7,6 +7,7 @@ import {
 import type { CanvasDocumentViewResult } from "@openclaw/gateway-protocol";
 import { asOptionalRecord } from "@openclaw/normalization-core/record-coerce";
 import { truncateUtf16Safe } from "@openclaw/normalization-core/utf16-slice";
+import { makeEventListener } from "@solid-primitives/event-listener";
 import type { ApplicationContext } from "../app/context.ts";
 import { hasOperatorReadAccess, hasOperatorSelfReadAccess } from "../app/operator-access.ts";
 import { getCanvasWidgetFrameConnectionGeneration } from "../lib/chat/canvas-widget-frame-generation.ts";
@@ -14,7 +15,6 @@ import { formatUiError } from "../lib/format-error.ts";
 import { isAwaitingGatewayFailure, isGatewayAvailable } from "../lib/gateway-availability.ts";
 import { t } from "../lib/reactive/i18n.ts";
 import { listen } from "../lib/reactive/listener.ts";
-import { observeWindowMessage } from "../lib/reactive/window-message.ts";
 import { generateUUID } from "../lib/uuid.ts";
 import { WidgetSandboxHost, WIDGET_LOAD_NOTICE_MS } from "../lib/widget-sandbox-host.ts";
 import { registerWidgetThemeFrame, postWidgetTheme } from "../lib/widget-theme.ts";
@@ -136,7 +136,6 @@ export function createCanvasWidget(
   let sandboxOrigin = "";
   let scrollNonce = "";
   let releaseTheme: (() => void) | undefined;
-  let releaseMessages: (() => void) | undefined;
   let stopRetryEvents: (() => void) | undefined;
   let validatedBinding: ViewBinding | undefined;
   let ownerBinding: ViewBinding | undefined;
@@ -260,8 +259,6 @@ export function createCanvasWidget(
     scrollNonce = "";
     sandboxHost?.dispose();
     sandboxHost = undefined;
-    releaseMessages?.();
-    releaseMessages = undefined;
     clearPromptPort();
     releaseTheme?.();
     releaseTheme = undefined;
@@ -494,7 +491,6 @@ export function createCanvasWidget(
     sandboxOrigin = new URL(frame.src).origin;
     releaseTheme = registerWidgetThemeFrame(frame, sandboxOrigin);
     scrollNonce = generateUUID();
-    releaseMessages = observeWindowMessage(window, frame, handleMessage);
     const showPending = () => {
       state.pending = true;
       notify();
@@ -725,6 +721,8 @@ export function createCanvasWidget(
     port.start();
     port.postMessage({ type: "openclaw:widget-prompt-host-ready" });
   };
+  // handleMessage drops messages unless a sandbox host is bound to the source frame.
+  makeEventListener(window, "message", handleMessage);
   return {
     state,
     notify,

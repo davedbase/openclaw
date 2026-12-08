@@ -1,5 +1,5 @@
+import { eventListener } from "@solid-primitives/event-listener";
 import { dynamic, type JSX } from "@solidjs/web";
-import { nativeListener } from "../../lib/solid-native-listener.ts";
 import { handleMarkdownCodeBlockClick } from "../markdown-code-blocks.ts";
 import { toSanitizedMarkdownHtml } from "../markdown.ts";
 
@@ -17,16 +17,19 @@ export function MarkdownHtml(props: {
     <Tag
       ref={[
         props.ref,
-        nativeListener("click", (event) => {
-          if (
-            event.target instanceof Element &&
-            event.target.closest(".code-block-wrapper button")
-          ) {
-            // Keep an enclosing Markdown host from handling the same control twice.
-            event.stopPropagation();
-            handleMarkdownCodeBlockClick(event);
-          }
-        }),
+        eventListener([
+          "click",
+          (event: MouseEvent) => {
+            if (
+              event.target instanceof Element &&
+              event.target.closest(".code-block-wrapper button")
+            ) {
+              // Keep an enclosing Markdown host from handling the same control twice.
+              event.stopPropagation();
+              handleMarkdownCodeBlockClick(event);
+            }
+          },
+        ]),
       ]}
       class={props.class}
       dir={props.dir}

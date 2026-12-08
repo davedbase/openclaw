@@ -1,3 +1,4 @@
+import { eventListener } from "@solid-primitives/event-listener";
 import {
   defaultRangeExtractor,
   elementScroll,
@@ -25,7 +26,6 @@ import { formatByteSize } from "../../../lib/format.ts";
 import { t } from "../../../lib/reactive/i18n.ts";
 import { createLayoutMeasurement } from "../../../lib/reactive/layout-measurement.ts";
 import { isSessionWorkspaceFileSelected } from "../../../lib/sessions/workspace.ts";
-import { nativeListener } from "../../../lib/solid-native-listener.ts";
 import { AttachmentFileIcon } from "./chat-attachment-file-icon-solid.tsx";
 import { FileDownloadButton } from "./chat-file-download-button.tsx";
 import {
@@ -290,10 +290,13 @@ export function RailRow(props: {
                 class="workspace-desktop__action"
                 type="button"
                 aria-label={t("chat.workspaceFiles.preview")}
-                ref={nativeListener("click", (event) => {
-                  event.stopPropagation();
-                  onOpen();
-                })}
+                ref={eventListener([
+                  "click",
+                  (event: MouseEvent) => {
+                    event.stopPropagation();
+                    onOpen();
+                  },
+                ])}
               >
                 <Icon name="eye" />
               </button>
@@ -314,7 +317,9 @@ export function RailRow(props: {
                     />
                   )}
                 </Show>
-                <span ref={nativeListener("click", (event) => event.stopPropagation())}>
+                <span
+                  ref={eventListener(["click", (event: MouseEvent) => event.stopPropagation()])}
+                >
                   <CopyButton
                     text={props.file.path}
                     idleLabel={t("chat.workspaceFiles.copyPath")}

@@ -3,7 +3,6 @@ import { afterEach, beforeEach, expect, it, onTestFinished, vi } from "vitest";
 import { observeScrollState } from "../../components/scroll-state-observer.ts";
 import { mountSolid } from "../../test-helpers/mount-solid.ts";
 import { restorePropertyDescriptor } from "../../test-helpers/property-descriptor.ts";
-import { observeFontLoading } from "./font-loading.ts";
 import { createLayoutMeasurement } from "./layout-measurement.ts";
 
 const cleanup: Array<() => void> = [];
@@ -212,11 +211,9 @@ it.each([undefined, "sync"] as const)(
   },
 );
 
-it("shares font delivery across measurement and scroll owners without crossing font sets", () => {
+it("remeasures font-dependent owners on their own font set until they unmount", () => {
   const firstFonts = new EventTarget();
   const secondFonts = new EventTarget();
-  const subscribe = vi.spyOn(firstFonts, "addEventListener");
-  const unsubscribe = vi.spyOn(firstFonts, "removeEventListener");
   mockFonts(firstFonts);
   const setFonts = (fonts: EventTarget) =>
     Object.defineProperty(document, "fonts", { configurable: true, value: fonts });
@@ -237,7 +234,6 @@ it("shares font delivery across measurement and scroll owners without crossing f
   setFonts(secondFonts);
   const other = measurement();
   vi.advanceTimersToNextFrame();
-  expect(subscribe).toHaveBeenCalledOnce();
   widths.current = 20;
   scrollGeometry.width = 50;
   firstFonts.dispatchEvent(new Event("loadingdone"));
@@ -258,62 +254,7 @@ it("shares font delivery across measurement and scroll owners without crossing f
   expect(first.measure).not.toHaveBeenCalled();
   expect(second.element.style.width).toBe("30px");
   expect(second.measure).toHaveBeenCalledOnce();
-  expect(unsubscribe).not.toHaveBeenCalled();
-  second.unmount();
-  observation.disconnect();
-  expect(unsubscribe).toHaveBeenCalledOnce();
   secondFonts.dispatchEvent(new Event("loadingdone"));
   vi.advanceTimersToNextFrame();
   expect(other.element.style.width).toBe("30px");
-  setFonts(firstFonts);
-  const replacement = measurement();
-  vi.advanceTimersToNextFrame();
-  expect(replacement.element.style.width).toBe("30px");
-  expect(subscribe).toHaveBeenCalledTimes(2);
-});
-
-it("retains duplicate font callbacks independently and skips only retired listeners", () => {
-  const fonts = mockFonts();
-  const callback = vi.fn();
-  const first = observeFontLoading(document.fonts, callback);
-  const second = observeFontLoading(document.fonts, callback);
-  cleanup.push(first, second);
-  fonts.dispatchEvent(new Event("loadingdone"));
-  expect(callback).toHaveBeenCalledTimes(2);
-  first();
-  callback.mockClear();
-  fonts.dispatchEvent(new Event("loadingdone"));
-  expect(callback).toHaveBeenCalledOnce();
-  second();
-
-  const retiring = vi.fn();
-  let stopRetiring = () => {};
-  const stopFirst = observeFontLoading(document.fonts, () => stopRetiring());
-  stopRetiring = observeFontLoading(document.fonts, retiring);
-  const stopLast = observeFontLoading(document.fonts, callback);
-  cleanup.push(stopFirst, stopRetiring, stopLast);
-  callback.mockClear();
-  fonts.dispatchEvent(new Event("loadingdone"));
-  expect(retiring).not.toHaveBeenCalled();
-  expect(callback).toHaveBeenCalledOnce();
-});
-
-it("reports a failed font subscriber without starving later measurements", () => {
-  const fonts = mockFonts();
-  const report = vi.fn();
-  vi.stubGlobal("reportError", report);
-  const error = new Error("font subscriber failed");
-  const stopFailure = observeFontLoading(document.fonts, () => {
-    throw error;
-  });
-  const measured = vi.fn();
-  const stopMeasured = observeFontLoading(document.fonts, measured);
-  cleanup.push(stopFailure, stopMeasured);
-  fonts.dispatchEvent(new Event("loadingdone"));
-  expect(report).toHaveBeenCalledExactlyOnceWith(error);
-  expect(measured).toHaveBeenCalledOnce();
-  stopFailure();
-  fonts.dispatchEvent(new Event("loadingdone"));
-  expect(report).toHaveBeenCalledOnce();
-  expect(measured).toHaveBeenCalledTimes(2);
 });

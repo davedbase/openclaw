@@ -1,9 +1,9 @@
+import { eventListener } from "@solid-primitives/event-listener";
 import { createMemo, Errored, For, isPending, Loading, onSettled } from "solid-js";
 import { Icon } from "../../components/solid/icon.tsx";
 import { formatUiError } from "../../lib/format-error.ts";
 import { isComposingKeyboardEvent, recordCompositionEnd } from "../../lib/ime.ts";
 import { t } from "../../lib/reactive/i18n.ts";
-import { nativeListener } from "../../lib/solid-native-listener.ts";
 import { PickerSkeleton } from "./picker.tsx";
 import type { PlaceBrowserState } from "./place-browser-state.ts";
 export function PlaceBrowser(props: {
@@ -41,27 +41,33 @@ export function PlaceBrowser(props: {
   return (
     <div
       class="new-session-page__browser"
-      ref={nativeListener("keydown", (event: KeyboardEvent) => {
-        if (event.key !== "Escape") {
-          return;
-        }
-        event.preventDefault();
-        event.stopImmediatePropagation();
-        props.params.onBack();
-      })}
+      ref={eventListener([
+        "keydown",
+        (event: KeyboardEvent) => {
+          if (event.key !== "Escape") {
+            return;
+          }
+          event.preventDefault();
+          event.stopImmediatePropagation();
+          props.params.onBack();
+        },
+      ])}
     >
       <div class="new-session-page__browser-head">
         <button
           type="button"
           class="new-session-page__browser-nav"
           aria-label={t("newSession.browserUp")}
-          ref={nativeListener("click", () => {
-            if (props.params.browser.listing?.parent) {
-              void props.params.browser.navigate(props.params.browser.listing.parent);
-            } else {
-              props.params.onBack();
-            }
-          })}
+          ref={eventListener([
+            "click",
+            () => {
+              if (props.params.browser.listing?.parent) {
+                void props.params.browser.navigate(props.params.browser.listing.parent);
+              } else {
+                props.params.onBack();
+              }
+            },
+          ])}
         >
           <Icon name="arrowLeft" />
         </button>
@@ -115,7 +121,7 @@ export function PlaceBrowser(props: {
           type="button"
           class="new-session-page__browser-nav"
           aria-label={t("common.close")}
-          ref={nativeListener("click", () => props.params.onClose())}
+          ref={eventListener(["click", () => props.params.onClose()])}
         >
           <Icon name="x" />
         </button>
@@ -197,12 +203,15 @@ export function PlaceBrowser(props: {
             type="button"
             class="new-session-page__browser-register"
             disabled={props.registeringProject}
-            ref={nativeListener("click", () => {
-              const path = props.params.registerProjectPath;
-              if (path) {
-                props.params.onRegisterProject(path);
-              }
-            })}
+            ref={eventListener([
+              "click",
+              () => {
+                const path = props.params.registerProjectPath;
+                if (path) {
+                  props.params.onRegisterProject(path);
+                }
+              },
+            ])}
           >
             {t("newSession.registerProject")}
           </button>
@@ -211,13 +220,16 @@ export function PlaceBrowser(props: {
           type="button"
           class="new-session-page__browser-use"
           disabled={props.registeringProject || view().usablePath === null}
-          ref={nativeListener("click", () => {
-            const path = props.params.browser.usablePath();
-            if (path !== null) {
-              props.params.onApplyFolder(path);
-              props.params.onClose();
-            }
-          })}
+          ref={eventListener([
+            "click",
+            () => {
+              const path = props.params.browser.usablePath();
+              if (path !== null) {
+                props.params.onApplyFolder(path);
+                props.params.onClose();
+              }
+            },
+          ])}
         >
           {t("newSession.browserUse")}
         </button>

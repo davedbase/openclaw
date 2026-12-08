@@ -1,3 +1,4 @@
+import { eventListener } from "@solid-primitives/event-listener";
 import type { JSX } from "@solidjs/web";
 import { createMemo, createSignal } from "solid-js";
 import { registerSessionMenuEnglish } from "../i18n/locales/en-session-menu.ts";
@@ -5,7 +6,6 @@ import { EDITOR_IDS, EDITOR_LABELS } from "../lib/editor-links.ts";
 import { KEYBOARD_SHORTCUT_COMBOS } from "../lib/keyboard-shortcut-contract.ts";
 import { t } from "../lib/reactive/i18n.ts";
 import { formatSessionSnoozeWakeTime, isSessionSnoozed } from "../lib/sessions/session-snooze.ts";
-import { nativeListener } from "../lib/solid-native-listener.ts";
 import { MenuShortcut } from "./menu-shortcut.tsx";
 import { useSessionMenuAppearance } from "./session-icon-picker-solid.tsx";
 import type {
@@ -204,7 +204,7 @@ export function useSessionMenuEntries(
     "groups-search",
     <div
       class="people-menu__search session-menu__group-search"
-      ref={nativeListener("click", (event) => event.stopPropagation())}
+      ref={eventListener(["click", (event: MouseEvent) => event.stopPropagation()])}
     >
       <HeaderSearch
         label={t("sessionsView.searchGroups")}

@@ -1,3 +1,4 @@
+import { eventListener } from "@solid-primitives/event-listener";
 import { dynamic, type JSX } from "@solidjs/web";
 import {
   Errored,
@@ -16,8 +17,8 @@ import {
   type PanelHostedTab,
 } from "../../../components/panel-hosted-tabs.ts";
 import { PanelTabStrip } from "../../../components/panel-tab-strip-solid.tsx";
-import { Icon } from "../../../components/solid/icon.tsx";
 import "../../../components/resizable-divider.ts";
+import { Icon } from "../../../components/solid/icon.tsx";
 import { InlineAlert } from "../../../components/solid/inline-alert.tsx";
 import { PanelEmptyState } from "../../../components/solid/panel-empty-state.tsx";
 import { PanelLoadingSkeleton } from "../../../components/solid/panel-loading-skeleton.tsx";
@@ -27,7 +28,6 @@ import { formatUiError } from "../../../lib/format-error.ts";
 import { elementRef } from "../../../lib/reactive/element-ref.ts";
 import { projectI18n, t } from "../../../lib/reactive/i18n.ts";
 import { defineSolidBridge, type SolidBridgeElement } from "../../../lib/solid-bridge.ts";
-import { nativeListener } from "../../../lib/solid-native-listener.ts";
 import { ContentPresentation } from "../../../lib/solid/presentation.ts";
 import { createTabFocus } from "../../../lib/tabs.ts";
 import { AttachmentFileIcon } from "./chat-attachment-file-icon-solid.tsx";
@@ -189,7 +189,7 @@ export const ChatFilesPanel = defineSolidBridge<Props, Methods>(
     let browseAction!: HTMLButtonElement;
     const showBrowser = () => props.onSelect(null);
     // The hosted header moves this action outside the panel's delegated event root.
-    const browseClick = nativeListener("click", showBrowser);
+    const browseClick = eventListener(["click", showBrowser]);
     <button
       ref={[(element) => (browseAction = element), browseClick]}
       class="oc-icon-button oc-icon-button--28 rail-header__action"

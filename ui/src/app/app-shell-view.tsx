@@ -1,5 +1,6 @@
-import type { JSX as SolidJSX } from "@solidjs/web";
+import { useWindowSize } from "@solid-primitives/resize-observer";
 import "../lib/toast-host.tsx";
+import type { JSX as SolidJSX } from "@solidjs/web";
 import { createMemo, createSignal, lazy, onSettled, Show } from "solid-js";
 import { registerModalSurface } from "../components/overlay-registry.ts";
 import { LazySettingsFeedback, LazySettingsSidebar } from "../components/settings-sidebar-lazy.tsx";
@@ -19,7 +20,6 @@ import { KEYBOARD_SHORTCUT_COMBOS } from "../lib/keyboard-shortcut-contract.ts";
 import { anchorFromNavigationEvent, shouldHandleNavigationClick } from "../lib/navigation-click.ts";
 import { t } from "../lib/reactive/i18n.ts";
 import { projectOwner } from "../lib/reactive/projection.ts";
-import { observeWindowResize } from "../lib/reactive/window-resize.ts";
 import { resolveUiSelectedSessionAgentId } from "../lib/sessions/session-key.ts";
 import { registerToastContainer } from "../lib/toast.ts";
 import { PluginSurface } from "../plugins/control-ui-view.solid.tsx";
@@ -132,10 +132,9 @@ export function ApplicationShell(props: {
   );
   const shellConnectionStatus = createMemo(() => view().shellConnectionStatus);
   function SidebarDivider() {
-    const [resize, setResize] = createSignal(0);
-    onSettled(() => observeWindowResize(window, () => setResize((revision) => revision + 1)));
+    const windowSize = useWindowSize();
     const width = createMemo(() => {
-      resize();
+      void windowSize.width;
       return view().shellWidth;
     });
     return (

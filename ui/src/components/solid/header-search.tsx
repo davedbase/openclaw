@@ -1,10 +1,10 @@
+import { eventListener } from "@solid-primitives/event-listener";
 import type { JSX } from "@solidjs/web";
 import { createSignal, onSettled, Show } from "solid-js";
 import { keyboardHints } from "../../lib/keyboard-hints.ts";
 import { t } from "../../lib/reactive/i18n.ts";
 import { keyboardHintsVisible } from "../../lib/reactive/keyboard-hints.ts";
 import { listen } from "../../lib/reactive/listener.ts";
-import { nativeListener } from "../../lib/solid-native-listener.ts";
 import { registryFor } from "../overlay-registry.ts";
 import { Icon } from "./icon.tsx";
 import "./overlay.css";
@@ -35,29 +35,32 @@ export function HeaderSearchField(props: HeaderSearchFieldProps) {
       input.setSelectionRange(input.value.length, input.value.length);
     }
   });
-  const keydown = nativeListener("keydown", (event: KeyboardEvent) => {
-    if (event.isComposing || event.keyCode === 229) {
-      return;
-    }
-    if (event.key === "Escape") {
-      if (
-        event.defaultPrevented ||
-        event.altKey ||
-        event.ctrlKey ||
-        event.metaKey ||
-        event.shiftKey ||
-        input.ownerDocument.activeElement !== input ||
-        props.ownsEscape?.() === false
-      ) {
+  const keydown = eventListener([
+    "keydown",
+    (event: KeyboardEvent) => {
+      if (event.isComposing || event.keyCode === 229) {
         return;
       }
-      event.preventDefault();
-      event.stopPropagation();
-      props.onClose();
-      return;
-    }
-    props.onKeyDown?.(event);
-  });
+      if (event.key === "Escape") {
+        if (
+          event.defaultPrevented ||
+          event.altKey ||
+          event.ctrlKey ||
+          event.metaKey ||
+          event.shiftKey ||
+          input.ownerDocument.activeElement !== input ||
+          props.ownsEscape?.() === false
+        ) {
+          return;
+        }
+        event.preventDefault();
+        event.stopPropagation();
+        props.onClose();
+        return;
+      }
+      props.onKeyDown?.(event);
+    },
+  ]);
   return (
     <input
       {...props.inputProps}
@@ -68,7 +71,7 @@ export function HeaderSearchField(props: HeaderSearchFieldProps) {
           props.inputRef?.(element);
         },
         keydown,
-        nativeListener("click", (event) => event.stopPropagation()),
+        eventListener(["click", (event: MouseEvent) => event.stopPropagation()]),
       ]}
       class={["header-search__input", props.class]}
       type="search"
@@ -96,10 +99,13 @@ export function HeaderSearchToggle(props: {
       ref={[
         props.controlRef?.(),
         // Menus stop content clicks natively, before any delegated handler could run.
-        nativeListener("click", (event) => {
-          event.stopPropagation();
-          props.onToggle();
-        }),
+        eventListener([
+          "click",
+          (event: MouseEvent) => {
+            event.stopPropagation();
+            props.onToggle();
+          },
+        ]),
       ]}
       type="button"
       class="header-search__toggle"
@@ -208,11 +214,14 @@ export function HeaderSearch(props: HeaderSearchProps) {
       ref={[
         (element) => (root = element),
         // The whole row reads as the field, including its icon and padding.
-        nativeListener("click", (event) => {
-          if (!(event.target instanceof Element && event.target.closest("button, input"))) {
-            focusInput();
-          }
-        }),
+        eventListener([
+          "click",
+          (event: MouseEvent) => {
+            if (!(event.target instanceof Element && event.target.closest("button, input"))) {
+              focusInput();
+            }
+          },
+        ]),
       ]}
       class={["header-search", props.class]}
       data-searching={props.query || focused() ? "" : undefined}
@@ -254,11 +263,14 @@ export function HeaderSearch(props: HeaderSearchProps) {
           ref={[
             props.controlRef?.(),
             // Menus stop content clicks natively, before any delegated handler could run.
-            nativeListener("click", (event) => {
-              event.stopPropagation();
-              props.onQueryChange("");
-              focusInput();
-            }),
+            eventListener([
+              "click",
+              (event: MouseEvent) => {
+                event.stopPropagation();
+                props.onQueryChange("");
+                focusInput();
+              },
+            ]),
           ]}
           type="button"
           class="header-search__clear"

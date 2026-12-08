@@ -2,7 +2,7 @@
 import { t } from "../i18n/index.ts";
 import { registerCodeBlocksEnglish } from "../i18n/locales/en-code-blocks.ts";
 import { cancelLayout, scheduleLayout } from "../lib/layout-frame.ts";
-import { subscribeDocumentVisibility } from "../lib/reactive/platform.ts";
+import { listen } from "../lib/reactive/listener.ts";
 import { isMarkdownBlockParked } from "./markdown-block-presentation.ts";
 import { measureCodeBlockWidthOverflow } from "./markdown-code-blocks.ts";
 import { MarkdownCodeHighlights } from "./markdown-code-highlight.ts";
@@ -33,7 +33,7 @@ export class MarkdownBlocks {
     this.#onFileLinks = onFileLinks;
     // Solid refs can still belong to an inert template document before adoption.
     // Observe the rendering document so replacement readers follow the real tab.
-    this.#stopVisibility = subscribeDocumentVisibility(document, () => {
+    this.#stopVisibility = listen(document, "visibilitychange", () => {
       this.update(this.#presented);
     });
   }

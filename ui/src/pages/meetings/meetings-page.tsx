@@ -1,10 +1,11 @@
-import "./meetings.css";
 import type {
   TranscriptsExportParams,
   TranscriptsExportResult,
   TranscriptsGetResult,
   TranscriptsListResult,
 } from "@openclaw/gateway-protocol";
+import "./meetings.css";
+import { createEventListener } from "@solid-primitives/event-listener";
 import { createLoadingBoundary } from "@solidjs/signals";
 import {
   action,
@@ -25,7 +26,6 @@ import { isArchiveAccessDeniedError } from "../../lib/gateway-errors.ts";
 import { createPageRequest } from "../../lib/page-request.ts";
 import { projectGateway } from "../../lib/reactive/application.ts";
 import { useApplication } from "../../lib/reactive/context.ts";
-import { listen } from "../../lib/reactive/listener.ts";
 import { SETTINGS_SEARCH_TARGETS } from "../config/settings-targets.ts";
 import {
   transcriptListParams,
@@ -621,14 +621,12 @@ export function MeetingsPage(props: { routeSearch?: string }) {
       onSettled(focusCurrentTarget);
     },
   );
+  const activate = () => refreshLive(true);
+  createEventListener(() => document, "visibilitychange", activate);
+  createEventListener(() => window, "focus", activate);
   onSettled(() => {
     const timer = globalThis.setInterval(() => refreshLive(), 3_000);
-    const activate = () => refreshLive(true);
-    const stopVisibility = listen(document, "visibilitychange", activate);
-    const stopFocus = listen(globalThis, "focus", activate);
     return () => {
-      stopVisibility();
-      stopFocus();
       active = false;
       gateway.dispose();
       cancelSummaryGeneration();

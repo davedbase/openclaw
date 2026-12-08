@@ -1,3 +1,4 @@
+import { eventListener } from "@solid-primitives/event-listener";
 import { createMemo, For, Loading, Show } from "solid-js";
 import { registerTerminalEnglish } from "../../i18n/locales/en-terminal.ts";
 import { normalizeAgentTargetLabel } from "../../lib/agents/display.ts";
@@ -5,7 +6,6 @@ import { useOptionalApplication } from "../../lib/reactive/context.ts";
 import { projectAgents } from "../../lib/reactive/domain-capabilities.ts";
 import { registerEnglishCatalog, t } from "../../lib/reactive/i18n.ts";
 import { projectOwner } from "../../lib/reactive/projection.ts";
-import { nativeListener } from "../../lib/solid-native-listener.ts";
 import { Icon } from "../solid/icon.tsx";
 import { PanelEmptyState } from "../solid/panel-empty-state.tsx";
 import { PanelIconButton } from "../solid/panel-icon-button.tsx";
@@ -28,7 +28,7 @@ export function TerminalPanelHostedActions(props: {
       <Show when={props.view().mobile}>
         <openclaw-tooltip prop:content={t("terminal.dockBottom")}>
           <button
-            ref={nativeListener("click", () => props.view().onDock("bottom"))}
+            ref={eventListener(["click", () => props.view().onDock("bottom")])}
             class="oc-icon-button oc-icon-button--28 rail-header__action"
             type="button"
             aria-label={t("terminal.dockBottom")}

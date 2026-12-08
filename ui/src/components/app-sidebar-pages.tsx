@@ -1,6 +1,6 @@
+import { eventListener } from "@solid-primitives/event-listener";
 import { lazy } from "solid-js";
 import { parseSidebarEntry, type SidebarZoneEntry } from "../app-navigation.ts";
-import { nativeListener } from "../lib/solid-native-listener.ts";
 
 // A normal chat needs the rail click handler, not the menus that render on first open.
 export const SidebarPagesMenu = lazy(() => import("./app-sidebar-pages-menu.tsx"), {
@@ -15,7 +15,7 @@ export function sidebarNavigationClick(
   selector: string,
   navigate: (entry: SidebarZoneEntry | null) => void,
 ) {
-  return nativeListener(
+  return eventListener([
     "click",
     (event: MouseEvent) => {
       const path = event.composedPath();
@@ -36,5 +36,5 @@ export function sidebarNavigationClick(
       navigate(row ? parseSidebarEntry(row.getAttribute("data-sidebar-entry")) : null);
     },
     true,
-  );
+  ]);
 }

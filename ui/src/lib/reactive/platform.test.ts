@@ -1,11 +1,6 @@
 import { createRoot, flush } from "solid-js";
 import { afterEach, expect, it, onTestFinished, vi } from "vitest";
-import {
-  createDocumentVisibility,
-  createMediaQuery,
-  createMediaQuerySource,
-  subscribeDocumentVisibility,
-} from "./platform.ts";
+import { createDocumentVisibility, createMediaQuery, createMediaQuerySource } from "./platform.ts";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -56,48 +51,22 @@ it("shares exact media queries while preserving fallback and independent lifetim
   expect(subscribe).toHaveBeenCalledTimes(2);
 });
 
-it("shares synchronous visibility events with reactive readers and independent registrations", () => {
+it("follows native visibility changes until the reader is disposed", () => {
   let state: DocumentVisibilityState = "hidden";
   vi.spyOn(document, "visibilityState", "get").mockImplementation(() => state);
-  const subscribe = vi.spyOn(document, "addEventListener");
-  const unsubscribe = vi.spyOn(document, "removeEventListener");
-  const notify = vi.fn();
-  const stops = Array.from({ length: 100 }, () => subscribeDocumentVisibility(document, notify));
-  onTestFinished(() => stops.forEach((stop) => stop()));
-  expect(notify).not.toHaveBeenCalled();
   const retired = owned(createDocumentVisibility);
   const reactive = owned(createDocumentVisibility);
-  // Sample again at settlement, not only when the reader was created.
-  state = "visible";
   flush();
-  expect(retired.value()).toBe(true);
-  expect(reactive.value()).toBe(true);
-  expect(subscribe.mock.calls.filter(([type]) => type === "visibilitychange")).toHaveLength(1);
-
+  expect([retired.value(), reactive.value()]).toEqual([false, false]);
+  state = "visible";
+  document.dispatchEvent(new Event("visibilitychange"));
+  flush();
+  expect([retired.value(), reactive.value()]).toEqual([true, true]);
   retired.dispose();
   state = "hidden";
   document.dispatchEvent(new Event("visibilitychange"));
-  expect(notify.mock.calls).toEqual(Array.from({ length: 100 }, () => [false]));
   flush();
-  expect(retired.value()).toBe(true);
-  expect(reactive.value()).toBe(false);
-  notify.mockClear();
-  stops.slice(0, 99).forEach((stop) => stop());
-  reactive.dispose();
-  expect(unsubscribe.mock.calls.filter(([type]) => type === "visibilitychange")).toHaveLength(0);
-  // The native event remains observable even when its current value is unchanged.
-  document.dispatchEvent(new Event("visibilitychange"));
-  expect(notify).toHaveBeenCalledExactlyOnceWith(false);
-  stops[99]!();
-  expect(unsubscribe.mock.calls.filter(([type]) => type === "visibilitychange")).toHaveLength(1);
-  state = "visible";
-  document.dispatchEvent(new Event("visibilitychange"));
-  flush();
-  expect(reactive.value()).toBe(false);
-  const replacement = owned(createDocumentVisibility);
-  flush();
-  expect(replacement.value()).toBe(true);
-  expect(subscribe.mock.calls.filter(([type]) => type === "visibilitychange")).toHaveLength(2);
+  expect([retired.value(), reactive.value()]).toEqual([true, false]);
 });
 
 it("shares synchronous media reads without retaining an idle change listener", () => {

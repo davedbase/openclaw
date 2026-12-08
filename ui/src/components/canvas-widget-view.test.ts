@@ -176,7 +176,6 @@ describe("Canvas widget view", () => {
   });
 
   it("loads authenticated HTML once for concurrent views and waits for the exact isolated proxy", async () => {
-    const add = vi.spyOn(window, "addEventListener");
     const pending = createDeferred<CanvasDocumentViewResult>();
     client.request.mockImplementation(() => pending.promise);
     const first = mount(client);
@@ -188,7 +187,6 @@ describe("Canvas widget view", () => {
     pending.resolve(documentView);
     const frame = await frameFor(first);
     const secondFrame = await frameFor(second);
-    expect(add.mock.calls.filter(([type]) => type === "message")).toHaveLength(1);
     const post = vi.spyOn(frame.contentWindow!, "postMessage");
     const ready = {
       method: "ui/notifications/sandbox-proxy-ready",

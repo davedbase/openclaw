@@ -1,4 +1,5 @@
 import type { ClosedPermanentPortal, PortalSummary } from "@openclaw/gateway-protocol";
+import { createEventListener } from "@solid-primitives/event-listener";
 import type { JSX } from "@solidjs/web";
 import {
   Errored,
@@ -29,7 +30,6 @@ import {
 } from "../../lib/portals/portal-directory.ts";
 import { useApplication } from "../../lib/reactive/context.ts";
 import { registerEnglishCatalog, t } from "../../lib/reactive/i18n.ts";
-import { listen } from "../../lib/reactive/listener.ts";
 import { defineSolidBridge, type SolidBridgeElement } from "../../lib/solid-bridge.ts";
 import { showToast } from "../../lib/toast.ts";
 import { PendingEnvironment, PortalProbeLoading } from "./portals-read-states.tsx";
@@ -147,14 +147,16 @@ function EmptyState(props: { model: PortalsModel; mobile?: boolean }) {
 
 /** Mounted only while expanded: Escape restores the list unless the focused app or a menu claims it. */
 function ExpandedKeys(props: { onRestore: () => void }) {
-  onSettled(() =>
-    // A key typed inside the cross-origin frame stays with the app; the restore button stays reachable.
-    listen(document, "keydown", (event: KeyboardEvent) => {
+  // A key typed inside the cross-origin frame stays with the app; the restore button stays reachable.
+  createEventListener(
+    () => document,
+    "keydown",
+    (event: KeyboardEvent) => {
       if (event.key === "Escape" && !event.defaultPrevented) {
         event.preventDefault();
         props.onRestore();
       }
-    }),
+    },
   );
   return null;
 }

@@ -1,3 +1,4 @@
+import { eventListener } from "@solid-primitives/event-listener";
 import type { JSX } from "@solidjs/web";
 import {
   For,
@@ -17,7 +18,6 @@ import { t } from "../lib/reactive/i18n.ts";
 import { createAnchoredOverlay } from "../lib/reactive/overlay-anchor.ts";
 import { projectOwner } from "../lib/reactive/projection.ts";
 import { createScrollPosition, createScrollStateRef } from "../lib/reactive/scroll-state.ts";
-import { nativeListener } from "../lib/solid-native-listener.ts";
 import type { OverlayPlacement } from "./overlay-anchor.ts";
 import { createOverlay } from "./overlay-lifecycle.ts";
 import type { OverlayNativeAdapter } from "./overlay-types.ts";
@@ -99,7 +99,7 @@ export function PickerContent<Option extends PickerOption>(props: {
   let pointerHighlight = false;
   // The menu's pointer handler can publish selection before the following mouse event.
   const markPointerHighlight = () => (pointerHighlight = true);
-  const pointerHighlightRef = nativeListener("pointermove", markPointerHighlight, true);
+  const pointerHighlightRef = eventListener(["pointermove", markPointerHighlight, true]);
   const [searching, setSearching] = createSignal(false);
   const [query, setQuery] = createSignal("");
   const [keyboard, setKeyboard] = createSignal(false);

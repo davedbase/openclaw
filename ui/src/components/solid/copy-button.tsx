@@ -1,7 +1,7 @@
+import { eventListener } from "@solid-primitives/event-listener";
 import type { JSX as SolidJSX } from "@solidjs/web";
 import { createSignal, For, Show } from "solid-js";
 import { t } from "../../lib/reactive/i18n.ts";
-import { nativeListener } from "../../lib/solid-native-listener.ts";
 import { handleCopyButton } from "../copy-button-state.ts";
 import { Icon } from "./icon.tsx";
 import "../tooltip.ts";
@@ -40,14 +40,14 @@ export function CopyButton(props: {
               aria-label={label()}
               ref={[
                 (element) => props.ref?.(element),
-                nativeListener(
+                eventListener([
                   "click",
-                  (event) =>
+                  (event: MouseEvent) =>
                     void handleCopyButton(event, text, label(), {
                       feedback,
                       onFeedback: setOutcome,
                     }),
-                ),
+                ]),
               ]}
             >
               <span class="chat-copy-btn__icon" aria-hidden="true">

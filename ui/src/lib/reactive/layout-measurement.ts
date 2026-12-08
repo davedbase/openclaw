@@ -1,7 +1,7 @@
+import { makeEventListener } from "@solid-primitives/event-listener";
 import { createMutationObserver } from "@solid-primitives/mutation-observer";
 import { createEffect, onSettled } from "solid-js";
 import { cancelLayout, scheduleLayout } from "../layout-frame.ts";
-import { observeFontLoading } from "./font-loading.ts";
 import { observeResize } from "./observers.ts";
 
 /** Coalesce size and defined invalidations; returned writes run after layout reads. */
@@ -71,6 +71,10 @@ export function createLayoutMeasurement<T>(
       schedule,
     );
   }
+  if (options.fonts && document.fonts) {
+    // Font metrics can settle without resizing the measured viewport.
+    makeEventListener(document.fonts, "loadingdone", schedule);
+  }
   createEffect(changed, (value) => {
     invalidation = value;
     if (value !== undefined) {
@@ -79,12 +83,9 @@ export function createLayoutMeasurement<T>(
   });
   onSettled(() => {
     ready = true;
-    // Font metrics can settle without resizing the measured viewport.
-    const stopFonts = options.fonts ? observeFontLoading(document.fonts, schedule) : undefined;
     commitChange();
     return () => {
       ready = false;
-      stopFonts?.();
       cancelLayout(key);
       for (const release of observed.values()) {
         release();

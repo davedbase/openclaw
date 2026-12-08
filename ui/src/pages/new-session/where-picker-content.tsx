@@ -1,3 +1,4 @@
+import { eventListener } from "@solid-primitives/event-listener";
 import { action, createMemo, createOptimistic, For, Loading, Show, useContext } from "solid-js";
 import { resolveCloudProfileIconData } from "../../components/cloud-profile-icon-data.ts";
 import { CloudProfileIcon } from "../../components/solid/cloud-profile-icon.tsx";
@@ -7,7 +8,6 @@ import { MenuHeading } from "../../components/solid/menu-heading.tsx";
 import { StrokeIcon } from "../../components/solid/stroke-icon.tsx";
 import { prettifyPlatform } from "../../lib/platform-label.ts";
 import { t } from "../../lib/reactive/i18n.ts";
-import { nativeListener } from "../../lib/solid-native-listener.ts";
 import { SessionMenuItem, CloudProfileMenuItems } from "./cloud-target-view.tsx";
 import type { SuggestedProfileAdoption } from "./draft-suggested-cloud-profile.ts";
 import {
@@ -50,7 +50,7 @@ function EnvironmentHeading(props: {
                 : "newSession.manageCloudWorkers",
             )}
             disabled={props.disabled}
-            ref={nativeListener("click", () => props.onAction?.())}
+            ref={eventListener(["click", () => props.onAction?.()])}
           >
             <ConnectDeviceIcon />
           </button>
@@ -258,7 +258,7 @@ export function WherePickerContent(props: Omit<WhereChipProps, "ref">) {
                 }
                 ref={[
                   autoRef,
-                  nativeListener("click", () => props.params.place.selectDevice("", true)),
+                  eventListener(["click", () => props.params.place.selectDevice("", true)]),
                 ]}
               >
                 <span class="session-menu__icon" aria-hidden="true">

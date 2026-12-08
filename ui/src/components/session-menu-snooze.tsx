@@ -1,3 +1,4 @@
+import { eventListener } from "@solid-primitives/event-listener";
 import { createSignal, onSettled, Show } from "solid-js";
 import { registerSessionMenuEnglish } from "../i18n/locales/en-session-menu.ts";
 import { formatTimeMs } from "../lib/format.ts";
@@ -10,7 +11,6 @@ import {
 } from "../lib/sessions/custom-snooze.ts";
 import { resolveSessionSnoozePresets } from "../lib/sessions/session-snooze-presets.ts";
 import { formatSessionSnoozeWakeTime } from "../lib/sessions/session-snooze.ts";
-import { nativeListener } from "../lib/solid-native-listener.ts";
 import type { SessionMenuActions, SessionMenuActionsState } from "./session-menu-actions.ts";
 import type { MenuEntry, MenuItem } from "./solid/menu.tsx";
 import { Popover, type PopoverHandle } from "./solid/popover.tsx";
@@ -57,9 +57,9 @@ export function useSessionSnoozeEntries(
     popover.overlay.keydown(event);
     return true;
   };
-  const cancel = nativeListener("click", () => popover?.overlay.request(false, "return"));
-  const stopClick = nativeListener("click", (event) => event.stopPropagation());
-  const stopKeydown = nativeListener("keydown", (event) => event.stopPropagation());
+  const cancel = eventListener(["click", () => popover?.overlay.request(false, "return")]);
+  const stopClick = eventListener(["click", (event: MouseEvent) => event.stopPropagation()]);
+  const stopKeydown = eventListener(["keydown", (event: KeyboardEvent) => event.stopPropagation()]);
   onSettled(() => {
     actions.openCustomSnooze = open;
     actions.customSnoozeKeydown = keydown;

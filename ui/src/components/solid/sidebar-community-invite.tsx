@@ -1,9 +1,9 @@
-import { createSignal, createUniqueId, For, onSettled, Show } from "solid-js";
+import { createEventListener } from "@solid-primitives/event-listener";
+import { createSignal, createUniqueId, For, Show } from "solid-js";
 import { inferControlUiPublicAssetPath } from "../../app/public-assets.ts";
 import { buildExternalLinkRel, EXTERNAL_LINK_TARGET } from "../../lib/external-link.ts";
 import { COMMUNITY_DISCORD_URL } from "../../lib/product-links.ts";
 import { t } from "../../lib/reactive/i18n.ts";
-import { listen } from "../../lib/reactive/listener.ts";
 import { showToast } from "../../lib/toast.ts";
 import {
   COMMUNITY_INVITE_KEY,
@@ -46,12 +46,14 @@ const communityLinks = [
 export function SidebarCommunityInvite(props: { onDismiss: () => void; mode: "light" | "dark" }) {
   const [eligible, setEligible] = createSignal(isCommunityInviteEligible());
   const titleId = createUniqueId();
-  onSettled(() =>
-    listen(window, "storage", (event) => {
+  createEventListener(
+    () => window,
+    "storage",
+    (event) => {
       if (event.key === COMMUNITY_INVITE_KEY || event.key === null) {
         setEligible(isCommunityInviteEligible());
       }
-    }),
+    },
   );
   const dismiss = () => {
     const result = dismissCommunityInvite();

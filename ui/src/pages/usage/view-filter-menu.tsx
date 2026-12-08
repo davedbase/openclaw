@@ -1,4 +1,5 @@
 import { normalizeLowercaseStringOrEmpty } from "@openclaw/normalization-core/string-coerce";
+import { eventListener } from "@solid-primitives/event-listener";
 import { For, Show, createMemo } from "solid-js";
 import type { extractQueryTerms } from "../../../../src/shared/usage-query.js";
 import { iconButtonClass } from "../../components/solid/icon-button.tsx";
@@ -16,7 +17,6 @@ import {
   recordCompositionEnd,
 } from "../../lib/ime.ts";
 import { t } from "../../lib/reactive/i18n.ts";
-import { nativeListener } from "../../lib/solid-native-listener.ts";
 import { applySuggestionToQuery, removeQueryToken, setQueryTokensForKey } from "./query.ts";
 import type { UsageProps } from "./types.ts";
 import { usageCreatorOptions } from "./view-creators.tsx";
@@ -169,13 +169,16 @@ export function UsageFilterMenu(props: { model: UsageFilterFields; loading: bool
     model: picker("model"),
     tool: picker("tool"),
   };
-  const queryKeydown = nativeListener("keydown", (event) => {
-    if (event.key === "Enter" && !isComposingKeyboardEvent(event)) {
-      event.preventDefault();
-      event.stopPropagation();
-      filters().onApplyQuery();
-    }
-  });
+  const queryKeydown = eventListener([
+    "keydown",
+    (event: KeyboardEvent) => {
+      if (event.key === "Enter" && !isComposingKeyboardEvent(event)) {
+        event.preventDefault();
+        event.stopPropagation();
+        filters().onApplyQuery();
+      }
+    },
+  ]);
   const queryEntry: MenuEntry = {
     kind: "content",
     id: "query",

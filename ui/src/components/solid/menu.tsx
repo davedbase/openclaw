@@ -1,8 +1,8 @@
+import { eventListener } from "@solid-primitives/event-listener";
 import { dynamic, type JSX } from "@solidjs/web";
 import { For, Show, createMemo, onSettled, untrack, merge } from "solid-js";
 import { acquireNativeOverlaySurface } from "../../lib/native-overlay-occlusion.ts";
 import { createAnchoredOverlay } from "../../lib/reactive/overlay-anchor.ts";
-import { nativeListener } from "../../lib/solid-native-listener.ts";
 import { findMenuSearch, registerMenuShortcuts } from "../menu-shortcuts.ts";
 import { observeMenuSpacing } from "../menu-spacing.ts";
 import type { OverlayPlacement } from "../overlay-anchor.ts";
@@ -304,9 +304,9 @@ export function Menu(props: BranchProps): JSX.Element {
       searchInput,
     ),
   );
-  const searchKeydown = nativeListener(
+  const searchKeydown = eventListener([
     "keydown",
-    (event) => {
+    (event: KeyboardEvent) => {
       if (
         event.defaultPrevented ||
         event.isComposing ||
@@ -333,7 +333,7 @@ export function Menu(props: BranchProps): JSX.Element {
       }
     },
     true,
-  );
+  ]);
   const ownItems = () =>
     binding
       .items()

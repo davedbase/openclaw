@@ -1,7 +1,8 @@
+import { eventListener } from "@solid-primitives/event-listener";
 import { createMemo, createSignal, For, latest, Loading, onSettled } from "solid-js";
 import { Checkbox } from "../../components/solid/checkbox.tsx";
-import { HeaderSearch } from "../../components/solid/header-search.tsx";
 import "../../components/tooltip.ts";
+import { HeaderSearch } from "../../components/solid/header-search.tsx";
 import { Icon } from "../../components/solid/icon.tsx";
 import { KeyboardShortcut, ShortcutText } from "../../components/solid/kbd.tsx";
 import { Popover, type PopoverHandle } from "../../components/solid/popover.tsx";
@@ -11,7 +12,6 @@ import { keyboardHints } from "../../lib/keyboard-hints.ts";
 import { KEYBOARD_SHORTCUT_COMBOS } from "../../lib/keyboard-shortcut-contract.ts";
 import { elementRef } from "../../lib/reactive/element-ref.ts";
 import { t } from "../../lib/reactive/i18n.ts";
-import { nativeListener } from "../../lib/solid-native-listener.ts";
 import { resolvePaletteSessionSettings, type SettingsOptions } from "./palette-session-settings.ts";
 import { createPresentationAction } from "./submission-action.ts";
 import { repositoryIssueText } from "./submit-gates.ts";
@@ -84,60 +84,65 @@ export function PaletteSessionSettingsView(properties: {
       unregister();
     };
   });
-  const keydown = nativeListener("keydown", (event) => {
-    if (event.defaultPrevented || event.isComposing || event.keyCode === 229) {
-      return;
-    }
-    // Nested menus own Escape and roving focus, including their triggers.
-    if (
-      event
-        .composedPath()
-        .some(
-          (node) =>
-            node instanceof Element &&
-            node.matches(
-              '[role="menu"], [role="listbox"], [aria-haspopup="menu"], [aria-haspopup="listbox"]',
-            ),
+  const keydown = eventListener([
+    "keydown",
+    (event: KeyboardEvent) => {
+      if (event.defaultPrevented || event.isComposing || event.keyCode === 229) {
+        return;
+      }
+      // Nested menus own Escape and roving focus, including their triggers.
+      if (
+        event
+          .composedPath()
+          .some(
+            (node) =>
+              node instanceof Element &&
+              node.matches(
+                '[role="menu"], [role="listbox"], [aria-haspopup="menu"], [aria-haspopup="listbox"]',
+              ),
+          )
+      ) {
+        return;
+      }
+      if (event.key === "Escape") {
+        event.preventDefault();
+        event.stopPropagation();
+        const handle = projectPopover.overlay.open ? projectPopover : popover;
+        handle.hide();
+        handle.overlay.trigger?.focus({ preventScroll: true });
+        return;
+      }
+      if (
+        !["ArrowDown", "ArrowUp"].includes(event.key) ||
+        !(event.currentTarget instanceof HTMLElement)
+      ) {
+        return;
+      }
+      const panel = event.currentTarget;
+      const controls = [...focusControls, ...(readAgentControls?.() ?? [])]
+        // Arrows walk the field and the choices; Tab still reaches the field's clear button.
+        .filter(
+          (control) =>
+            panel.contains(control) &&
+            !control.matches(":disabled") &&
+            !control.matches(".header-search__clear"),
         )
-    ) {
-      return;
-    }
-    if (event.key === "Escape") {
+        .toSorted((left, right) =>
+          left.compareDocumentPosition(right) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
+        );
+      if (!controls.length) {
+        return;
+      }
+      const current = controls.findIndex(
+        (control) => control === panel.ownerDocument.activeElement,
+      );
       event.preventDefault();
       event.stopPropagation();
-      const handle = projectPopover.overlay.open ? projectPopover : popover;
-      handle.hide();
-      handle.overlay.trigger?.focus({ preventScroll: true });
-      return;
-    }
-    if (
-      !["ArrowDown", "ArrowUp"].includes(event.key) ||
-      !(event.currentTarget instanceof HTMLElement)
-    ) {
-      return;
-    }
-    const panel = event.currentTarget;
-    const controls = [...focusControls, ...(readAgentControls?.() ?? [])]
-      // Arrows walk the field and the choices; Tab still reaches the field's clear button.
-      .filter(
-        (control) =>
-          panel.contains(control) &&
-          !control.matches(":disabled") &&
-          !control.matches(".header-search__clear"),
-      )
-      .toSorted((left, right) =>
-        left.compareDocumentPosition(right) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1,
-      );
-    if (!controls.length) {
-      return;
-    }
-    const current = controls.findIndex((control) => control === panel.ownerDocument.activeElement);
-    event.preventDefault();
-    event.stopPropagation();
-    controls[
-      (current + (event.key === "ArrowDown" ? 1 : -1) + controls.length) % controls.length
-    ]?.focus();
-  });
+      controls[
+        (current + (event.key === "ArrowDown" ? 1 : -1) + controls.length) % controls.length
+      ]?.focus();
+    },
+  ]);
   const failed = createMemo(() => properties.options.preferences.failed);
   const { saving, submit } = createPresentationAction(
     () => properties.options.preferences,
@@ -147,10 +152,10 @@ export function PaletteSessionSettingsView(properties: {
     (owner) => owner.reportFailure(),
   );
   const save = async (operation: () => Promise<void> | undefined) => submit(operation);
-  const retry = nativeListener(
+  const retry = eventListener([
     "click",
     () => void save(() => properties.options.preferences.retry()),
-  );
+  ]);
   function SettingsPlaces() {
     const completion = createMemo(
       () => ({ promise: properties.options.draft.gateway.cloudProfilesRead }),
@@ -162,7 +167,7 @@ export function PaletteSessionSettingsView(properties: {
         searchInput?.focus({ preventScroll: true });
       }
     });
-    const connect = nativeListener("click", () => properties.options.onConnectMachine());
+    const connect = eventListener(["click", () => properties.options.onConnectMachine()]);
     return (
       <>
         <HeaderSearch
@@ -235,7 +240,7 @@ export function PaletteSessionSettingsView(properties: {
               ? properties.options.draft.place.freshWorkspace
               : properties.options.draft.place.folder ===
                 properties.options.draft.place.workspacePath())));
-    const choose = nativeListener("click", () => selectMachine(props.machine, props.choice.id));
+    const choose = eventListener(["click", () => selectMachine(props.machine, props.choice.id)]);
     const row = () => (
       <button
         type="button"
@@ -284,10 +289,13 @@ export function PaletteSessionSettingsView(properties: {
   }
 
   const place = () => properties.options.draft.place;
-  const worktree = nativeListener("click", () => {
-    place().selectWorktree(!place().worktree);
-    properties.options.onChange();
-  });
+  const worktree = eventListener([
+    "click",
+    () => {
+      place().selectWorktree(!place().worktree);
+      properties.options.onChange();
+    },
+  ]);
   const projectLabel = () =>
     view().placementLocked
       ? view().machineLabel

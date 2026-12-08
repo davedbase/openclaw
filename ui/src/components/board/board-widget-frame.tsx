@@ -1,4 +1,5 @@
-import { createMemo, Match, onSettled, Show, Switch } from "solid-js";
+import { makeEventListener } from "@solid-primitives/event-listener";
+import { createMemo, Match, Show, Switch } from "solid-js";
 import type { ApplicationContext } from "../../app/context.ts";
 import { registerBoardEnglish } from "../../i18n/locales/en-board.ts";
 import { EventStream } from "../../lib/board/provider-signals.ts";
@@ -9,8 +10,7 @@ import { remainingBoardWidgetTicketTtlMs } from "../../lib/board/widget-ticket-l
 import { formatUiError } from "../../lib/format-error.ts";
 import { isGatewayAvailable } from "../../lib/gateway-availability.ts";
 import { registerEnglishCatalog, t } from "../../lib/reactive/i18n.ts";
-import { subscribeDocumentVisibility } from "../../lib/reactive/platform.ts";
-import { observeWindowMessage } from "../../lib/reactive/window-message.ts";
+import { listen } from "../../lib/reactive/listener.ts";
 import { generateUUID } from "../../lib/uuid.ts";
 import { WidgetRenderTimeoutError } from "../../lib/widget-sandbox-host.ts";
 import { postWidgetTheme, registerWidgetThemeFrame } from "../../lib/widget-theme.ts";
@@ -145,29 +145,14 @@ export function createBoardWidgetFrame(host: {
     }
     syncSandboxHost(frame, widget)?.handleMessage(event);
   };
-  let stopMessages: (() => void) | undefined;
-  let messageFrame: HTMLIFrameElement | undefined;
   let messagesConnected = false;
   let stopVisibility: (() => void) | undefined;
-  function releaseMessages(): void {
-    stopMessages?.();
-    stopMessages = undefined;
-    messageFrame = undefined;
-  }
-
-  function syncMessages(): void {
-    const frame = frameElement;
-    if (!messagesConnected || !frame?.isConnected) {
-      releaseMessages();
-      return;
+  // handleWindowMessage drops messages that are not from the bound, connected frame.
+  makeEventListener(window, "message", (event: MessageEvent) => {
+    if (messagesConnected) {
+      handleWindowMessage(event);
     }
-    if (messageFrame === frame) {
-      return;
-    }
-    releaseMessages();
-    messageFrame = frame;
-    stopMessages = observeWindowMessage(window, frame.contentWindow!, handleWindowMessage);
-  }
+  });
 
   function gatewayAvailable(): boolean {
     const snapshot = host.context()?.gateway.snapshot;
@@ -421,9 +406,8 @@ export function createBoardWidgetFrame(host: {
     },
     connect(): void {
       messagesConnected = true;
-      syncMessages();
       if (host.active()) {
-        stopVisibility ??= subscribeDocumentVisibility(document, handleVisibilityChange);
+        stopVisibility ??= listen(document, "visibilitychange", handleVisibilityChange);
       }
     },
     disconnect(): void {
@@ -433,7 +417,6 @@ export function createBoardWidgetFrame(host: {
       contentVisible = false;
       stopWork();
       messagesConnected = false;
-      releaseMessages();
       sandboxHost?.dispose();
       sandboxHost = null;
     },
@@ -574,14 +557,6 @@ export function createBoardWidgetFrame(host: {
       frame.style.colorScheme = initialTheme;
       frameElement = frame;
     },
-    frameConnected(frame: HTMLIFrameElement): () => void {
-      syncMessages();
-      return () => {
-        if (messageFrame === frame) {
-          releaseMessages();
-        }
-      };
-    },
     prepareView(value: BoardWidget) {
       const resolveFrameUrl = host.resolveFrameUrl();
       if (!resolveFrameUrl) {
@@ -636,12 +611,7 @@ export function BoardWidgetFrame(props: {
 }) {
   const view = createMemo(() => props.state().prepareView(props.current()));
   function frameRef() {
-    let frame!: HTMLIFrameElement;
-    // An iframe has its source window only after insertion. Keep the binding
-    // through suspension; unmount or the owner disconnect retires it.
-    onSettled(() => props.state().frameConnected(frame));
     return (element: HTMLIFrameElement) => {
-      frame = element;
       props.state().bindFrame(element);
     };
   }

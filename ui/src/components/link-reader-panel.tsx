@@ -1,3 +1,4 @@
+import { createEventListener } from "@solid-primitives/event-listener";
 import { createMemo, For, Repeat, onSettled } from "solid-js";
 import { projectCallbackOwner } from "../lib/reactive/callback-owner.ts";
 import { elementRef } from "../lib/reactive/element-ref.ts";
@@ -207,15 +208,19 @@ function PanelView(
     };
   });
   // One window listener follows this mounted owner; embedded panels never claim it.
-  onSettled(() =>
-    listen(window, LINK_READER_PANEL_TOGGLE_EVENT, (event) => {
+  createEventListener(
+    () => window,
+    LINK_READER_PANEL_TOGGLE_EVENT,
+    (event) => {
       if (!host.embedded) {
         owner.handleToggleRequest(event);
       }
-    }),
+    },
   );
-  onSettled(() =>
-    listen(window, LINK_READER_METADATA_REQUEST_EVENT, () => owner.publishMetadata()),
+  createEventListener(
+    () => window,
+    LINK_READER_METADATA_REQUEST_EVENT,
+    () => owner.publishMetadata(),
   );
   const tab = () => view().activeTab();
   const target = () => view().target();

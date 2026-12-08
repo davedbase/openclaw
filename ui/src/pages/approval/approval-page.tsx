@@ -1,5 +1,6 @@
-import "../../styles/approval.css";
 import { isRecord } from "@openclaw/normalization-core/record-coerce";
+import "../../styles/approval.css";
+import { createEventListener } from "@solid-primitives/event-listener";
 import {
   action,
   createMemo,
@@ -31,7 +32,6 @@ import {
 import { useApplication } from "../../lib/reactive/context.ts";
 import { createDocumentTitle } from "../../lib/reactive/document-title.ts";
 import { t } from "../../lib/reactive/i18n.ts";
-import { listen } from "../../lib/reactive/listener.ts";
 import { projectSource } from "../../lib/reactive/projection.ts";
 import { defineSolidBridge, type SolidBridgeElement } from "../../lib/solid-bridge.ts";
 import {
@@ -469,8 +469,8 @@ function createApprovalPage(
     }
   };
 
+  createEventListener(() => document, "visibilitychange", handleVisibilityChange);
   onSettled(() => {
-    const stopVisibility = listen(document, "visibilitychange", handleVisibilityChange);
     bindApprovalId(true);
     // Gateway receipts retire decisions and polls and redact approvals synchronously when access changes.
     const stopGateway = context.gateway.subscribe(applyGatewaySnapshot);
@@ -478,7 +478,6 @@ function createApprovalPage(
     approvalIdHandlers.set(host, () => bindApprovalId());
     return () => {
       approvalIdHandlers.delete(host);
-      stopVisibility();
       stopGateway();
       operationGeneration += 1;
       retirePresentation();
