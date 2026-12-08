@@ -1,14 +1,9 @@
+import { createSubRoot } from "@solid-primitives/rootless";
 import { insert, type JSX } from "@solidjs/web";
-import { createRoot, runWithOwner } from "solid-js";
-
-/** Shared and synchronous consumers own their root independently of the calling component. */
-export function createDetachedRoot<T>(initialize: (dispose: () => void) => T): T {
-  return runWithOwner(null, () => createRoot(initialize));
-}
 
 // Imperative consumers need inert artwork, not a second live Solid root.
 export function renderSolidSnapshot(view: () => JSX.Element): DocumentFragment {
-  return createDetachedRoot(
+  return createSubRoot(
     // Construct the view inside this root so its disposal cannot retire a parent's children.
     (dispose) => {
       const host = document.createElement("div");
@@ -24,5 +19,7 @@ export function renderSolidSnapshot(view: () => JSX.Element): DocumentFragment {
         dispose();
       }
     },
+    // A null owner keeps the snapshot root independent of the calling component.
+    null,
   );
 }

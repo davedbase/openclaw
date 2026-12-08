@@ -1,4 +1,4 @@
-import { createDetachedRoot } from "./detached-root.ts";
+import { createSubRoot } from "@solid-primitives/rootless";
 import { projectSource } from "./projection.ts";
 
 type SharedOwnerProjection<T> = {
@@ -16,11 +16,12 @@ export function createSharedSourceProjection<S extends object, T>(contract: {
   return (source: S): SharedOwnerProjection<T> => {
     let projection = projections.get(source);
     if (!projection) {
-      projection = createDetachedRoot(() => {
+      // A null owner detaches the shared root from whichever consumer created it first.
+      projection = createSubRoot(() => {
         const shared = projectSource(source, { ...contract, equality: "revision" });
         // Consumers may observe this projection, but cannot replace or dispose its shared owner.
         return { read: shared.read, revision: shared.revision, subscribe: shared.subscribe };
-      });
+      }, null);
       projections.set(source, projection);
     }
     return projection;

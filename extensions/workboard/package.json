@@ -7,6 +7,8 @@
   "dependencies": {
     "@openclaw/gateway-protocol": "workspace:*",
     "@openclaw/workboard-contract": "workspace:*",
+    "@solid-primitives/event-listener": "3.0.0",
+    "@solid-primitives/media": "4.0.0",
     "@solidjs/web": "2.0.5",
     "solid-js": "2.0.5",
     "typebox": "1.4.5",
