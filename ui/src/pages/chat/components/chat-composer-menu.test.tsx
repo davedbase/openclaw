@@ -299,9 +299,9 @@ it("retains the focused capability row and management link through catalog refre
   }
   const row = view.container.querySelector<HTMLButtonElement>('[data-value="skill:focused"]')!;
   await waitForSolid(() =>
-    expect(row.closest("[data-menu-content]")?.getAttribute("data-phase")).toBe("open"),
+    expect(row.closest('[role="menu"]')?.getAttribute("data-phase")).toBe("open"),
   );
-  expect(row.closest("[data-menu-content]")?.matches(":popover-open")).toBe(true);
+  expect(row.closest('[role="menu"]')?.matches(":popover-open")).toBe(true);
   row.focus();
   expect(document.activeElement).toBe(row);
 
@@ -459,7 +459,7 @@ it.each(["item", "external", "closed"] as const)(
     );
     const back = view.getByRole("menuitem", { name: "Plugins", hidden: true });
     await waitForSolid(() =>
-      expect(back.closest("[data-menu-content]")?.getAttribute("data-phase")).toBe("open"),
+      expect(back.closest('[role="menu"]')?.getAttribute("data-phase")).toBe("open"),
     );
     const frames: FrameRequestCallback[] = [];
     const raf = vi.spyOn(globalThis, "requestAnimationFrame").mockImplementation((callback) => {

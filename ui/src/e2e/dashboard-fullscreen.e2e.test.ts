@@ -252,12 +252,12 @@ suite.define(() => {
         const close = document.getByRole("button", { name: "Close dashboard", exact: true });
         const options = document.locator(".board-widget__menu-trigger");
         await options.first().tap();
-        await page.locator('[role="menu"][data-state="open"]').waitFor();
+        await page.locator('[role="menu"][data-phase="open"]').waitFor();
         await page.keyboard.press("Escape");
         const last = options.last();
         await last.scrollIntoViewIfNeeded();
         await last.tap();
-        await page.locator('[role="menu"][data-state="open"]').waitFor();
+        await page.locator('[role="menu"][data-phase="open"]').waitFor();
         await page.keyboard.press("Escape");
         expect(
           await close.evaluate((button) => {

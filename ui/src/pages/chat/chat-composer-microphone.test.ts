@@ -156,7 +156,7 @@ it("persists microphone selection and preserves focused items across redraws", a
   const focused = v.root.querySelector<HTMLButtonElement>('[value="studio-mic"]')!;
   expect(focused.getAttribute("aria-checked")).toBe("true");
   await expectEventually(
-    () => v.dropdown.querySelector("[data-menu-content]")?.getAttribute("data-phase"),
+    () => v.dropdown.querySelector('[role="menu"]')?.getAttribute("data-phase"),
     "open",
   );
   focused.focus();

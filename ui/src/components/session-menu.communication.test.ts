@@ -22,6 +22,12 @@ import {
 import { waitForFast } from "../test-helpers/wait-for.ts";
 import { createSessionMenuSettings } from "./session-menu-settings.ts";
 
+// Separators between this menu's own rows, not inside groups or nested menus.
+const topSeparators = (menu: HTMLElement) =>
+  [...menu.querySelectorAll('.oc-menu__body > [role="separator"]')].filter(
+    (element) => element.closest('[role="menu"]') === menu,
+  );
+
 const policy = { send: "never", receive: "ask" } as const;
 const target = (name = "settings") => ({
   target: { key: `agent:main:${name}`, ...(name === "settings" ? {} : { agentId: "main" }) },
@@ -175,11 +181,11 @@ describe("session communication menu", () => {
     const { menu, advanced } = await setup({ context, session: target() });
     await waitForFast(() => expect(advanced.textContent).toContain("Settings unavailable"));
     expect(choice(advanced, "send", "always").disabled).toBe(true);
-    expect(advanced.querySelectorAll(':scope > [role="separator"]')).toHaveLength(2);
+    expect(topSeparators(advanced)).toHaveLength(2);
     await selectMenuValue(menu, "reload-settings");
     await waitForFast(() => expect(pressed(advanced, "send", "never")).toBe("true"));
     expect(advanced.textContent).not.toContain("Settings unavailable");
-    expect(advanced.querySelectorAll(':scope > [role="separator"]')).toHaveLength(2);
+    expect(topSeparators(advanced)).toHaveLength(2);
   });
 
   it("dispatches only the selected direction and resets raw overrides together", async () => {
@@ -195,7 +201,7 @@ describe("session communication menu", () => {
     await settleSessionMenu(menu);
     const reopened = await openSubmenu(menu, "Advanced");
     expect(choice(reopened, "send", "never").title).toBe("");
-    expect(reopened.querySelectorAll(':scope > [role="separator"]')).toHaveLength(2);
+    expect(topSeparators(reopened)).toHaveLength(2);
     await selectMenuValue(menu, "communication:reset");
     expect(onAction).toHaveBeenLastCalledWith({ kind: "set-communication", communication: null });
   });

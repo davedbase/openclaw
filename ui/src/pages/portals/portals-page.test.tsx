@@ -332,7 +332,7 @@ it("refreshes the embedded frame and keeps Portal actions scoped across desktop 
     const openOptions = async () => {
       buttonOf(page, "Portal options")!.click();
       await waitForSolid(() =>
-        expect(page.querySelector('[role="menu"]')?.getAttribute("data-state")).toBe("open"),
+        expect(buttonOf(page, "Portal options")?.getAttribute("aria-expanded")).toBe("true"),
       );
     };
     await openOptions();
@@ -1000,7 +1000,7 @@ it("opens the Portals page expanded from the desktop side panel", async () => {
   await waitForTitle(page, portal.title);
   buttonOf(page, "Portal options")!.click();
   await waitForSolid(() =>
-    expect(page.querySelector('[role="menu"]')?.getAttribute("data-state")).toBe("open"),
+    expect(buttonOf(page, "Portal options")?.getAttribute("aria-expanded")).toBe("true"),
   );
   menuItem(page, `Expand ${portal.title}`)?.click();
   expect(source.navigate).toHaveBeenCalledWith("portals", {
