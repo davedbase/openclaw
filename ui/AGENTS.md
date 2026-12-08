@@ -11,6 +11,10 @@ The outlet mounts that renderer once and supplies live `data`, `loaderPending`, 
 `presented` props; loader updates must preserve page-local state. Keep page
 imports inside their route's `component` loader.
 
+## Build Tooling
+
+- `scripts/ui.mts` owns dev and build through Vite+ (`vp`). `vp` requires `vite` to resolve to its core, so `ui/package.json` aliases `vite` to `@voidzero-dev/vite-plus-core`; root scripts that drive `ui/vite.config.ts` still load the root `vite`. Tests stay on the repository's patched Vitest; never run `vp test`, `vp lint`, `vp fmt`, or `vp migrate` here.
+
 ## Labs
 
 - Moving a feature out of Labs (on or still off by default): follow the [Labs graduation skill](../.agents/skills/labs-graduation/SKILL.md).

@@ -4,28 +4,33 @@ import path from "node:path";
 import { pathToFileURL } from "node:url";
 
 export function resolveNodePackageBin(
-  tool: string,
+  packageName: string,
   requireFromPackage: ReturnType<typeof createRequire>,
+  binName = packageName,
 ): string {
   // Hoisting can leave executable local shims pointing at removed packages.
   // Resolve the declared bin from the caller's actual dependency scope instead.
-  const manifestPath = requireFromPackage.resolve(`${tool}/package.json`);
+  const manifestPath = requireFromPackage.resolve(`${packageName}/package.json`);
   const { bin } = JSON.parse(readFileSync(manifestPath, "utf8")) as {
     bin: Record<string, string>;
   };
-  const entry = bin[tool];
+  const entry = bin[binName];
   if (!entry) {
-    throw new Error(`${tool} does not declare its executable`);
+    throw new Error(`${packageName} does not declare the ${binName} executable`);
   }
   return path.resolve(path.dirname(manifestPath), entry);
 }
 
 if (import.meta.main) {
-  const tool = process.argv[2];
-  if (!tool) {
-    throw new Error("Usage: node scripts/run-node-package-bin.mts <package> [...args]");
+  const [packageName, binName] = process.argv[2]?.split(":") ?? [];
+  if (!packageName) {
+    throw new Error("Usage: node scripts/run-node-package-bin.mts <package[:bin]> [...args]");
   }
-  const entry = resolveNodePackageBin(tool, createRequire(path.resolve("package.json")));
+  const entry = resolveNodePackageBin(
+    packageName,
+    createRequire(path.resolve("package.json")),
+    binName,
+  );
   process.argv.splice(1, 2, entry);
   await import(pathToFileURL(entry).href);
 }

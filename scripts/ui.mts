@@ -553,7 +553,7 @@ async function buildAndPublishUi(
 
 function depsInstalled(kind: "build" | "test"): boolean {
   try {
-    requireFromUi.resolve("vite");
+    requireFromUi.resolve("vite-plus/package.json");
     requireFromUi.resolve("dompurify");
     if (kind === "test") {
       requireFromUi.resolve("vitest");
@@ -566,15 +566,23 @@ function depsInstalled(kind: "build" | "test"): boolean {
   }
 }
 
-function resolveScriptAction(action: string): [tool: "vite" | "vitest", ...args: string[]] | null {
+// Vite+ owns dev and build; tests stay on the repo's patched Vitest until the
+// root runner moves to the Vitest that Vite+ bundles.
+function resolveScriptAction(
+  action: string,
+): { packageName: string; bin: string; args: string[] } | null {
   if (action === "dev") {
-    return ["vite"];
+    return { packageName: "vite-plus", bin: "vp", args: ["dev"] };
   }
   if (action === "build") {
-    return ["vite", "build"];
+    return { packageName: "vite-plus", bin: "vp", args: ["build"] };
   }
   if (action === "test") {
-    return ["vitest", "run", "--config", "vitest.config.ts"];
+    return {
+      packageName: "vitest",
+      bin: "vitest",
+      args: ["run", "--config", "vitest.config.ts"],
+    };
   }
   return null;
 }
@@ -609,14 +617,13 @@ export async function runUiCli(argv: string[] = process.argv.slice(2)): Promise<
     exitForSpawnResult(runSpawnCallSync(resolvePnpmSpawnCall(["install"]), "pnpm"));
   }
 
-  const [tool, ...args] = script;
   const env = action === "build" ? resolveUiBuildEnvironment() : process.env;
   const toolCall = resolveSpawnCall(
     process.execPath,
     [
       ...(action === "test" && !process.versions.bun ? resolveVitestNodeArgs(env) : []),
-      resolveNodePackageBin(tool, requireFromUi),
-      ...args,
+      resolveNodePackageBin(script.packageName, requireFromUi, script.bin),
+      ...script.args,
       ...rest,
     ],
     env,
@@ -657,7 +664,7 @@ export async function runUiCli(argv: string[] = process.argv.slice(2)): Promise<
     return;
   }
 
-  runSpawnCall(toolCall, tool);
+  runSpawnCall(toolCall, script.bin);
 }
 
 function resolveDirectExecutionPath(

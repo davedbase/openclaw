@@ -101,14 +101,14 @@ function copyUiFixture(root: string, extra: string[] = []): void {
   }
 }
 
-function writeUiPackageBin(modules: string, name: string, source: string): string {
+function writeUiPackageBin(modules: string, name: string, source: string, binName = name): string {
   const directory = path.join(modules, name);
   writeFiles(directory, {
     "package.json": JSON.stringify({
       name,
       type: "module",
       exports: { ".": "./entry.mjs", "./package.json": "./package.json" },
-      bin: { [name]: "./entry.mjs" },
+      bin: { [binName]: "./entry.mjs" },
     }),
     "entry.mjs": source,
   });
@@ -160,6 +160,7 @@ function prepareBuildFixture(root: string, signal: AbortSignal, extra: string[] 
   writeUiPackageBin(modules, "dompurify", "export {};\n");
   return {
     vite: (source: string) => writeUiPackageBin(modules, "vite", source),
+    vitePlus: (source: string) => writeUiPackageBin(modules, "vite-plus", source, "vp"),
     run: (env: NodeJS.ProcessEnv, args = ["scripts/ui.js", "build"]) =>
       fixtureLifetime.track(
         runNodeScript(args, { ...process.env, ...buildEnvironment, ...env }, undefined, {
@@ -312,9 +313,8 @@ describe("scripts/ui", () => {
     git("-c", "commit.gpgsign=false", "commit", "--allow-empty", "-qm", "fixture");
     const commit = git("rev-parse", "HEAD").trim();
     const modules = path.join(root, "ui/node_modules");
-    for (const name of ["vite", "dompurify"]) {
-      writeUiPackageBin(modules, name, "console.log(process.env.GIT_COMMIT);\n");
-    }
+    writeUiPackageBin(modules, "vite-plus", "console.log(process.env.GIT_COMMIT);\n", "vp");
+    writeUiPackageBin(modules, "dompurify", "export {};\n");
     const result = runNode(
       tempDirs.make("openclaw-ui-outside-"),
       [path.join(root, "scripts/ui.js"), "build", "--help"],
@@ -392,7 +392,7 @@ describe("scripts/ui", () => {
       const forwarded = ["--help", "--mode", "fixture with spaces & symbols"];
       copyUiFixture(root);
       for (const name of [
-        "vite",
+        "vite-plus",
         "dompurify",
         "vitest",
         "@vitest/browser-playwright",
@@ -407,6 +407,7 @@ describe("scripts/ui", () => {
   codec: ${name === "vitest" ? "Uint8Array.fromBase64(Uint8Array.of(255).toBase64()).toHex()" : "null"}
 }));
 process.exitCode = 0;\n`,
+          name === "vite-plus" ? "vp" : name,
         );
       }
       const pnpm = path.join(root, "pnpm.cjs");
@@ -473,17 +474,21 @@ process.exitCode = 0;\n`,
       "scripts/build-plugin-control-ui.mts": "export {};\n",
       ...Object.fromEntries(validatorNames.map((file) => [`scripts/${file}`, "export {};\n"])),
     });
+    // vp bundles; the cache-hit refresh only needs Vite's standalone runnerImport.
     build.vite(`
 import fs from "node:fs";
 import path from "node:path";
-import { fileURLToPath } from "node:url";
 export async function runnerImport() {
   return { module: {
     refreshControlUiBuildOutput(out) { fs.writeFileSync(path.join(out, "index.html"), "refreshed identity"); },
     resolveControlUiBuildInfo() { return {}; },
   } };
 }
-if (process.argv[1] === fileURLToPath(import.meta.url)) {
+`);
+    build.vitePlus(`
+import fs from "node:fs";
+import path from "node:path";
+{
   const out = process.argv[process.argv.indexOf("--outDir") + 1];
   fs.mkdirSync(out, { recursive: true });
   for (const file of ["index.html", "sw.js", ".build-inputs.json"]) fs.writeFileSync(path.join(out, file), "[]");
@@ -605,7 +610,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     if (retiredOnly) {
       writeFiles(root, { [`dist/control-ui.build-${deadPid}-y/junk`]: "incomplete" });
     }
-    build.vite(`
+    build.vitePlus(`
 import fs from "node:fs";
 import path from "node:path";
 const args = process.argv.slice(2);
@@ -614,7 +619,7 @@ for (const [file, bytes] of Object.entries(${JSON.stringify(buildFiles(buildId))
   fs.mkdirSync(path.dirname(path.join(out, file)), { recursive: true });
   fs.writeFileSync(path.join(out, file), bytes);
 }
-console.log(JSON.stringify({ tool: "vite", out, args }));
+console.log(JSON.stringify({ tool: "vp", out, args }));
 process.exitCode = ${viteExit};
 `);
     for (const [validator, name] of [
@@ -709,7 +714,7 @@ require("node:module").syncBuiltinESMExports();
       expect(staging).not.toBe(output);
       expect(calls).toEqual([
         {
-          tool: "vite",
+          tool: "vp",
           out: staging,
           args: ["build", "--mode", "fixture with spaces", "--outDir", staging],
         },

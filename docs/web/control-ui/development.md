@@ -21,6 +21,10 @@ The Gateway serves static files from `dist/control-ui`:
 pnpm ui:build
 ```
 
+`pnpm ui:build`, `pnpm ui:dev`, and `pnpm --dir ui preview` run through
+[Vite+](https://viteplus.dev) (`vp`). Control UI tests still run on the
+repository's Vitest.
+
 Full package builds include matching bundled native plugin assets, including
 Workboard, in the UI distribution. These assets can load from the UI origin when
 the Gateway uses another origin or authenticated HTTP. The running plugin must
