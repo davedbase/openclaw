@@ -1,4 +1,4 @@
-import { createViewportObserver } from "@solid-primitives/intersection-observer";
+import { makeIntersectionObserver } from "@solid-primitives/intersection-observer";
 import {
   action,
   createMemo,
@@ -139,12 +139,15 @@ function ThemeCardVisual(props: {
 }
 export function AppearanceSection(props: ConfigProps) {
   let customThemeImportInput: HTMLInputElement | undefined;
-  const [observeNearby] = createViewportObserver({ rootMargin: "400px 0px" });
-  const loadWhenNearby = observeNearby((entry) => {
-    if (entry.isIntersecting) {
-      props.onAppearanceDataNeeded?.();
-    }
-  });
+  const { add: loadWhenNearby } = makeIntersectionObserver(
+    [],
+    (entries) => {
+      if (entries.some((entry) => entry.isIntersecting)) {
+        props.onAppearanceDataNeeded?.();
+      }
+    },
+    { rootMargin: "400px 0px" },
+  );
   const [importing, setImporting] = createOptimistic(false, { equals: false });
   // Pending work belongs to the action; terminal receipts feed the error region.
   const importResult = createMemo(() => props.customThemeImportCompletion);

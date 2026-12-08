@@ -1,4 +1,4 @@
-import { createVisibilityObserver } from "@solid-primitives/intersection-observer";
+import { makeIntersectionObserver } from "@solid-primitives/intersection-observer";
 import type { JSX } from "@solidjs/web";
 import {
   createMemo,
@@ -18,11 +18,17 @@ import type { ModelPickerRowRenderer } from "./chat-model-picker-window.tsx";
 
 function AccountPageSentinel(props: { onVisible: () => void }) {
   const [sentinel, setSentinel] = createSignal<HTMLSpanElement>();
-  const visible = createVisibilityObserver(sentinel, { initialValue: false });
-  createEffect(visible, (entered) => {
-    if (entered) {
+  const { add, remove } = makeIntersectionObserver([], (entries) => {
+    if (entries.at(-1)?.isIntersecting) {
       props.onVisible();
     }
+  });
+  createEffect(sentinel, (target) => {
+    if (!target) {
+      return undefined;
+    }
+    add(target);
+    return () => remove(target);
   });
   // Intersect just inside the last row so keyboard focus can reveal the sentinel too.
   return (

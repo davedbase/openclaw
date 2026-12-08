@@ -1,4 +1,4 @@
-import { useWindowSize } from "@solid-primitives/resize-observer";
+import { createEventSignal } from "@solid-primitives/event-listener";
 import "../lib/toast-host.tsx";
 import type { JSX as SolidJSX } from "@solidjs/web";
 import { createMemo, createSignal, lazy, onSettled, Show } from "solid-js";
@@ -132,9 +132,9 @@ export function ApplicationShell(props: {
   );
   const shellConnectionStatus = createMemo(() => view().shellConnectionStatus);
   function SidebarDivider() {
-    const windowSize = useWindowSize();
+    const windowResized = createEventSignal(window, "resize");
     const width = createMemo(() => {
-      void windowSize.width;
+      windowResized();
       return view().shellWidth;
     });
     return (

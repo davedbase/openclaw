@@ -1,4 +1,4 @@
-import { createVisibilityObserver } from "@solid-primitives/intersection-observer";
+import { makeIntersectionObserver } from "@solid-primitives/intersection-observer";
 import { makePausableTimer } from "@solid-primitives/timer";
 import type { JSX } from "@solidjs/web";
 import { createEffect, createMemo, createSignal, For, onCleanup, Show } from "solid-js";
@@ -40,16 +40,22 @@ function RosterLoadMore(props: {
   // so they keep the explicit button. The flat list mostly appends; when
   // Created order or catalog sections put a page above the fold, this still
   // loads at most one page per entry into view.
-  const visible = createVisibilityObserver(button, { initialValue: false });
-  createEffect(visible, (entered) => {
+  const { add, remove } = makeIntersectionObserver([], (entries) => {
     const host = props.host;
     if (
-      entered &&
+      entries.at(-1)?.isIntersecting &&
       host.effectiveSessionsGrouping() === "none" &&
       host.effectiveSessionSortMode() !== "people"
     ) {
       void host.loadMoreSidebarSessions();
     }
+  });
+  createEffect(button, (target) => {
+    if (!target) {
+      return undefined;
+    }
+    add(target);
+    return () => remove(target);
   });
   return (
     <Show when={props.hasMore}>
