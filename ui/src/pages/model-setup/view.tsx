@@ -324,18 +324,33 @@ function SetupLoading() {
   );
 }
 
+/**
+ * The last detection result the page showed. A reconnect's held transaction can re-derive
+ * memos inside a shown branch in a world where the page is already loading; a narrowed
+ * <Show>/<Match> accessor throws there. Narrowing this value instead stays valid in every
+ * world, while the outer condition still follows the live phase.
+ */
+function shownResult(props: Pick<ModelSetupViewProps, "page">) {
+  return createMemo<SystemAgentSetupDetectResult | undefined>((previous) => {
+    const current = props.page;
+    return current.phase === "ready" ? current.result : previous;
+  });
+}
+
 function ModelSetupBody(props: ModelSetupViewProps & { detection: () => null }) {
-  const ready = () => (props.page.phase === "ready" ? props.page.result : undefined);
+  const shown = shownResult(props);
   return (
     <Switch>
-      <Match when={ready()}>
-        {(result) => (
-          <Ready
-            {...props}
-            result={result()}
-            actionsDisabled={props.actionsDisabled || props.activationUnresolved === true}
-          />
-        )}
+      <Match when={props.page.phase === "ready"}>
+        <Show when={shown()}>
+          {(result) => (
+            <Ready
+              {...props}
+              result={result()}
+              actionsDisabled={props.actionsDisabled || props.activationUnresolved === true}
+            />
+          )}
+        </Show>
       </Match>
       <Match when={!props.canAdmin || props.gatewayTooOld}>
         {renderSetupAccessWarning(props.canAdmin)}
@@ -435,6 +450,7 @@ function ActivationNotices(props: ModelSetupViewProps) {
 /** First-run additions above the Models catalog; nothing renders until there is something to act on. */
 function FirstRunSummary(props: ModelSetupViewProps) {
   const result = () => (props.page.phase === "ready" ? props.page.result : undefined);
+  const shown = shownResult(props);
   // A configured model is verified on request; once it answers, first run hands off to onboarding.
   // Verification names the model that actually answered, which can differ from the scan.
   const configuredModel = () =>
@@ -485,14 +501,16 @@ function FirstRunSummary(props: ModelSetupViewProps) {
             </SettingsSection>
           )}
         </Show>
-        <Show when={props.canAdmin && !props.gatewayTooOld ? result() : undefined}>
-          {(ready) => (
-            <CandidateRows
-              {...props}
-              result={ready()}
-              actionsDisabled={props.actionsDisabled || props.activationUnresolved === true}
-            />
-          )}
+        <Show when={props.canAdmin && !props.gatewayTooOld && result()}>
+          <Show when={shown()}>
+            {(ready) => (
+              <CandidateRows
+                {...props}
+                result={ready()}
+                actionsDisabled={props.actionsDisabled || props.activationUnresolved === true}
+              />
+            )}
+          </Show>
         </Show>
       </div>
     </>
