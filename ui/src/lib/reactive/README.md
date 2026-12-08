@@ -112,3 +112,27 @@ generation. ResizeObserver, child custom elements, images, and overlay animation
 retain their own settlement contracts. The method owns returned cleanup until the
 callback calls `complete`, is cancelled, the pane parks, or the owner disposes.
 Pending callbacks wait through parking; disposal cancels them.
+
+## Generic primitives
+
+Generic timers, listeners, observers, media queries, detached roots and the
+translation lookup come from `@solid-primitives/*` (timer, event-listener,
+mutation-observer, resize-observer, intersection-observer, media, rootless,
+i18n). Upstream `create*` and `make*` helpers register cleanup on the current
+owner, so call them in a component body or plain owner, never in `onSettled`,
+ref callbacks or effect apply. Their effect computations run during setup: read
+refs through signals, or wrap ref- and ancestry-based targets in
+`createSettledTargets()` from `observers.ts`.
+
+These internals stay because upstream lacks what their callers need:
+
+- `observeResize` and `observeIntersection` pool one native observer per
+  document and options across hot lists, and work without an owner.
+- `readVisibleTime` and `useVisiblePoll` share one visibility-aware clock or
+  poll per cadence; upstream timers do not pause while the document is hidden.
+- `listen()` returns an owner-free disposer for plain TypeScript owners, pools
+  and `{ handleEvent }` listeners.
+- `layout-measurement.ts`, `element-ref.ts` and `scroll-state.ts` own measurement
+  scheduling and scroll policy, not a generic primitive.
+- `i18n.ts` projects the translation owner; a locale signal alone would miss
+  lazy English catalog registration.
