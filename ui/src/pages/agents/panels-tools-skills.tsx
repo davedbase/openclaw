@@ -104,10 +104,9 @@ export function AgentTools(
   const editable = () => canEdit() && !params.configLoading && !params.configSaving;
   const catalogPolicy = (catalog: ToolsCatalogResult | null) =>
     agentToolSettingsPolicy(globalTools(), agentTools(), catalog);
-  // Admission and retirement must not wait behind the async preview they replace.
-  const effectiveScope = createMemo(() =>
-    latest(() => params.effectiveRequest?.scope ?? params.agentId),
-  );
+  // Read the scope plainly: a display-ahead latest() key mounts the preview branch beside
+  // the held frame, which then waits on every async read it shares (Solid 2.0.5).
+  const effectiveScope = createMemo(() => params.effectiveRequest?.scope ?? params.agentId);
   const effectivePreviewTools = createMemo(() =>
     resolvePreviewTools(latest(() => params.effectivePreview)),
   );
