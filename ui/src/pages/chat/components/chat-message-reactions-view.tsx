@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { createSignal, Errored, For, lazy, Loading, Show, onSettled } from "solid-js";
+import { createEffect, createSignal, Errored, For, lazy, Loading, Show, onSettled } from "solid-js";
 import type { MessageReactionSummary } from "../../../../../packages/gateway-protocol/src/index.js";
 import { isReactionEmoji } from "../../../../../packages/gateway-protocol/src/reaction-emoji.js";
 import { Icon } from "../../../components/solid/icon.tsx";
@@ -66,7 +66,8 @@ export function MessageReactionPicker(props: {
   const triggerId = `reaction-trigger-${++nextPickerId}`;
   let popover: PopoverHandle | undefined;
   let trigger!: HTMLButtonElement;
-  let searchInput: HTMLInputElement | undefined;
+  // The lazy search input arrives through a ref; focus it once it is committed.
+  const [searchInput, setSearchInput] = createSignal<HTMLInputElement>();
   let backButton: HTMLButtonElement | undefined;
   const paletteButtons: HTMLButtonElement[] = [];
   const stop: (() => void)[] = [];
@@ -79,13 +80,21 @@ export function MessageReactionPicker(props: {
       return;
     }
     (custom()
-      ? searchInput?.isConnected
-        ? searchInput
+      ? searchInput()?.isConnected
+        ? searchInput()
         : backButton
       : (paletteButtons.find((button) => button.getAttribute("aria-pressed") === "true") ??
         paletteButtons[0])
     )?.focus();
   };
+  createEffect(
+    () => (custom() ? searchInput() : undefined),
+    (input) => {
+      if (input && popover?.overlay.open) {
+        input.focus();
+      }
+    },
+  );
   onSettled(() => () => stop.forEach((dispose) => dispose()));
   const close = () => popover?.overlay.request(false, "return");
   const select = (emoji: string) => {
@@ -283,10 +292,7 @@ export function MessageReactionPicker(props: {
                     }
                   >
                     <EmojiSearchPanel
-                      inputRef={(input) => {
-                        searchInput = input;
-                        onSettled(focusPicker);
-                      }}
+                      inputRef={setSearchInput}
                       query={query()}
                       onQueryChange={search}
                       onSelect={select}

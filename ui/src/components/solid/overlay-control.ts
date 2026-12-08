@@ -16,7 +16,9 @@ export function useOverlayControl(
   },
   renderBody?: () => JSX.Element,
 ) {
-  const owner = getOwner();
+  // Lazy bodies mount from admission callbacks; a scope made up front owns them
+  // without re-entering this component's owner from inside its own callbacks.
+  const bodyScope = createRoot(() => getOwner());
   let disposeBody: (() => void) | undefined;
   const clearBody = () => {
     if (disposeBody) {
@@ -68,7 +70,7 @@ export function useOverlayControl(
         }
         if (initialLazy && renderBody && !disposeBody && !event.defaultPrevented) {
           // Admission and initial keyboard focus need the body synchronously.
-          runWithOwner(owner, () => {
+          runWithOwner(bodyScope, () => {
             disposeBody = createRoot((dispose) => {
               insert(overlay.surface, renderBody());
               return dispose;
