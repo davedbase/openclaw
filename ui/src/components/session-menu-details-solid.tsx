@@ -60,6 +60,11 @@ export function useSessionMenuDetails(
   controls?: MenuControls,
 ) {
   const ownerSnapshot = actions.ownerMenu.snapshot;
+  // Store paths to one owner can yield distinct proxies; compare owner keys.
+  const isSelf = (owner: { type: string; id: string }) => {
+    const self = ownerSnapshot().self;
+    return owner.type === self?.type && owner.id === self.id;
+  };
   const ownerStatus = (): MenuEntry[] => {
     const status = ownerSnapshot();
     if (!status.connected) {
@@ -109,12 +114,7 @@ export function useSessionMenuDetails(
     return options.filter((owner) =>
       terms.every((term) =>
         foldSearchCase(
-          [
-            owner.label,
-            owner.id,
-            owner.type,
-            owner === state.self ? t("sessionsView.assignToMe") : "",
-          ]
+          [owner.label, owner.id, owner.type, isSelf(owner) ? t("sessionsView.assignToMe") : ""]
             .join(" ")
             .toLocaleLowerCase(),
         )
@@ -149,8 +149,7 @@ export function useSessionMenuDetails(
       ...options.map((owner): MenuEntry => {
         const checked =
           owner.type === current?.type && owner.id === (current?.identity?.id ?? current?.id);
-        const label =
-          owner === ownerSnapshot().self ? t("sessionsView.assignToMe") : (owner.label ?? owner.id);
+        const label = isSelf(owner) ? t("sessionsView.assignToMe") : (owner.label ?? owner.id);
         return {
           id: `assign-owner:${owner.type}:${encodeURIComponent(owner.id)}`,
           label,
