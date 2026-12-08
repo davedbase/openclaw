@@ -1,4 +1,5 @@
-import { action, createMemo, createSignal, Show } from "solid-js";
+import { makePausableTimer } from "@solid-primitives/timer";
+import { action, createMemo, createSignal, Show, onCleanup } from "solid-js";
 import { pathForRoute } from "../app-route-paths.ts";
 import { CONTROL_UI_BUILD_INFO } from "../build-info.ts";
 import { copyToClipboard } from "../lib/clipboard.ts";
@@ -6,7 +7,6 @@ import { formatDateTimeMs } from "../lib/format.ts";
 import { handleNavigationClick } from "../lib/navigation-click.ts";
 import "./tooltip.ts";
 import { t } from "../lib/reactive/i18n.ts";
-import { createTimeout } from "../lib/reactive/timers.ts";
 import {
   formatSettingsBuildLabel,
   formatSidebarBuildSubtitle,
@@ -138,7 +138,8 @@ function BuildCommitCopy(props: {
   buttonRef?: (element: HTMLButtonElement) => void;
 }) {
   const [copied, setCopied] = createSignal<boolean | undefined>(undefined);
-  const reset = createTimeout(() => setCopied(undefined), COPY_FEEDBACK_MS);
+  const reset = makePausableTimer(() => setCopied(undefined), COPY_FEEDBACK_MS);
+  onCleanup(reset.stop);
   const copy = action(async function* (button: HTMLButtonElement) {
     const result = await copyToClipboard(props.commit, () => button.isConnected);
     yield;
@@ -146,7 +147,7 @@ function BuildCommitCopy(props: {
       return;
     }
     setCopied(result);
-    reset.schedule();
+    reset.start();
   });
   return (
     <button

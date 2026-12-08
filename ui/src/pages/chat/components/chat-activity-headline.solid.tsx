@@ -1,8 +1,8 @@
+import { createTimer } from "@solid-primitives/timer";
 import { createMemo, createSignal, For, Show, useContext } from "solid-js";
 import { Icon } from "../../../components/solid/icon.tsx";
 import { resolveToolDisplayIcon } from "../../../lib/chat/tool-display-icon.ts";
 import { t } from "../../../lib/reactive/i18n.ts";
-import { createInterval } from "../../../lib/reactive/timers.ts";
 import { ContentPresentation } from "../../../lib/solid/presentation.ts";
 import type { PluginToolIcons } from "../chat-tool-icon-controller.ts";
 import type { ActivityHeadline } from "./chat-activity-headline-selection.ts";
@@ -92,12 +92,13 @@ export function createActivityHeadlinePresentation(props: {
       pending,
     };
   });
-  createInterval(
+  createTimer(
     () => advance((value) => value + 1),
-    () => {
+    createMemo(() => {
       const nextAt = selection().nextAt;
-      return nextAt === undefined ? undefined : Math.max(1, nextAt - Date.now());
-    },
+      return nextAt === undefined ? false : Math.max(1, nextAt - Date.now());
+    }),
+    setInterval,
   );
   const shown = createMemo<ActivityHeadline | undefined>((previous) => {
     if (!presented()) {

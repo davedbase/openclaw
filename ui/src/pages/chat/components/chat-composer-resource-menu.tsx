@@ -1,5 +1,6 @@
 import { asOptionalRecord } from "@openclaw/normalization-core/record-coerce";
-import { createMemo, createSignal, onSettled, Show } from "solid-js";
+import { makePausableTimer } from "@solid-primitives/timer";
+import { createMemo, createSignal, onCleanup, onSettled, Show } from "solid-js";
 import type { McpAppMentionResult } from "../../../../../src/shared/mcp-app-extensions.js";
 import { gatewayPresentationScope } from "../../../app/gateway-presentation-scope.ts";
 import PickerPhoneSheetChrome from "../../../components/select-picker-phone-sheet.tsx";
@@ -10,7 +11,6 @@ import { createPhoneSheetLayout } from "../../../components/solid/phone-sheet-la
 import { projectGateway } from "../../../lib/reactive/application.ts";
 import { useApplication } from "../../../lib/reactive/context.ts";
 import { t } from "../../../lib/reactive/i18n.ts";
-import { createTimeout } from "../../../lib/reactive/timers.ts";
 import type { ChatComposerPlusMenuView } from "../composer-capability-types.ts";
 import { appendChatAttachmentFiles } from "./chat-attachments.ts";
 import {
@@ -55,7 +55,8 @@ export function createComposerResourceMenu(
   const [revision, setRevision] = createSignal(0);
   // Retire clickable results on the input event, before Solid commits the next menu.
   let edit = 0;
-  const debounce = createTimeout(() => setRevision(edit), 150);
+  const debounce = makePausableTimer(() => setRevision(edit), 150);
+  onCleanup(debounce.stop);
   const scope = createMemo(() => {
     gateway.read();
     const target = catalog()?.target();
@@ -159,7 +160,7 @@ export function createComposerResourceMenu(
         onQueryChange={(text) => {
           edit++;
           setQuery(text);
-          debounce.schedule();
+          debounce.start();
         }}
       />
     ),
@@ -265,7 +266,7 @@ export function createComposerResourceMenu(
     } else if (item.id.startsWith("app:")) {
       setServerName(item.id.slice(4));
       setChoosingApp(false);
-      debounce.cancel();
+      debounce.stop();
       setRevision(++edit);
       focusSearch();
     } else if (item.id === "retry") {

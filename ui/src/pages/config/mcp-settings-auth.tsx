@@ -1,26 +1,28 @@
 import type { McpAuthStatusResult } from "@openclaw/gateway-protocol";
 import { resolveTimerTimeoutMs } from "@openclaw/normalization-core/number-coercion";
-import { createMemo, Errored, Loading } from "solid-js";
+import { makePausableTimer } from "@solid-primitives/timer";
+import { createMemo, Errored, Loading, onCleanup } from "solid-js";
 import type { ApplicationContext } from "../../app/context-types.ts";
 import { hasOperatorReadAccess } from "../../app/operator-access.ts";
 import { InlineAlert } from "../../components/solid/inline-alert.tsx";
 import { RetryAction } from "../../components/solid/settings-ui.tsx";
 import { formatUiError } from "../../lib/format-error.ts";
-import { createTimeout } from "../../lib/reactive/timers.ts";
 import { useVisiblePoll } from "../../lib/reactive/visible-poll.ts";
 import { createSettingsStatus } from "./settings-status.ts";
 
 export function createMcpSettingsAuth(context: ApplicationContext) {
-  const expiry = createTimeout(() => auth.refresh());
+  const expiry = makePausableTimer(() => auth.refresh(), 0);
+  onCleanup(expiry.stop);
   const auth = createSettingsStatus<McpAuthStatusResult>(context, {
     method: "mcp.authStatus",
     access: hasOperatorReadAccess,
     configHash: "appliedConfigHash",
-    onConnectionChange: () => expiry.cancel(),
+    onConnectionChange: () => expiry.stop(),
     onStatus: ({ recheckAfterMs }) => {
-      expiry.cancel();
+      expiry.stop();
       if (recheckAfterMs !== undefined) {
-        expiry.schedule(resolveTimerTimeoutMs(recheckAfterMs, 1));
+        expiry.setDelay(resolveTimerTimeoutMs(recheckAfterMs, 1));
+        expiry.start();
       }
     },
   });

@@ -1,4 +1,15 @@
-import { createMemo, createSignal, For, Match, onSettled, Show, Switch } from "solid-js";
+import { makePausableTimer } from "@solid-primitives/timer";
+import {
+  createEffect,
+  createMemo,
+  createSignal,
+  For,
+  Match,
+  onCleanup,
+  onSettled,
+  Show,
+  Switch,
+} from "solid-js";
 import { pathForRoute } from "../app-route-paths.ts";
 import type { ApplicationContext } from "../app/context-types.ts";
 import type { ExecApprovalDecision } from "../app/exec-approval.ts";
@@ -19,7 +30,6 @@ import {
   sharedAgentsProjection,
   sharedSessionsRevision,
 } from "../lib/reactive/shared-application-projections.ts";
-import { createTimeout } from "../lib/reactive/timers.ts";
 import { showToast } from "../lib/toast.ts";
 import { createApprovalDecisionPresentation } from "./approval-decision-presentation.ts";
 import { registerModalSurface } from "./overlay-registry.ts";
@@ -467,10 +477,15 @@ export function SidebarAttentionPanel(
     mentionsLoading();
     return false;
   });
-  createTimeout(
-    () => setLoadingDue(true),
-    () => (mentionsLoading() ? 300 : undefined),
-  );
+  const loadingTimer = makePausableTimer(() => setLoadingDue(true), 300);
+  onCleanup(loadingTimer.stop);
+  createEffect(mentionsLoading, (loading) => {
+    if (!loading) {
+      return undefined;
+    }
+    loadingTimer.start();
+    return loadingTimer.stop;
+  });
   const showMentionStatus = createMemo(
     () =>
       mentionsShown() &&

@@ -1,3 +1,4 @@
+import { makePausableTimer } from "@solid-primitives/timer";
 import type { JSX } from "@solidjs/web";
 import {
   action,
@@ -12,6 +13,7 @@ import {
   Loading,
   Show,
   onSettled,
+  onCleanup,
 } from "solid-js";
 import type {
   EnvironmentSummary,
@@ -39,7 +41,6 @@ import { useApplication } from "../../lib/reactive/context.ts";
 import { projectRuntimeConfig } from "../../lib/reactive/domain-capabilities.ts";
 import { useGatewayPage } from "../../lib/reactive/gateway-page.ts";
 import { t, registerEnglishCatalog } from "../../lib/reactive/i18n.ts";
-import { createTimeout } from "../../lib/reactive/timers.ts";
 import { showToast } from "../../lib/toast.ts";
 import { CloudEnvironmentsAdminRequired } from "./cloud-worker-admin-required.tsx";
 import {
@@ -111,7 +112,8 @@ export function CloudWorkerEnvironments(props: { machines: () => JSX.Element }) 
   let refreshAgain = false;
   let activeLoad: object | undefined;
 
-  const polling = createTimeout(() => void load(), 10_000);
+  const polling = makePausableTimer(() => void load(), 10_000);
+  onCleanup(polling.stop);
   let previousInputs: readonly [string | null | undefined, boolean] | undefined;
 
   let activeConfirmation: AbortController | null = null;
@@ -134,7 +136,7 @@ export function CloudWorkerEnvironments(props: { machines: () => JSX.Element }) 
     delete operations.image;
     delete operations.destroying;
     setFeedback(null);
-    polling.cancel();
+    polling.stop();
     setLoadRequest(undefined);
     setNotice(null);
     activeConfirmation?.abort();
@@ -280,7 +282,7 @@ export function CloudWorkerEnvironments(props: { machines: () => JSX.Element }) 
       } finally {
         if (gateway.isCurrent(scope) && activeLoad === request) {
           activeLoad = undefined;
-          polling.cancel();
+          polling.stop();
           // This native microtask samples settled state once for polling, without subscribing.
           queueMicrotask(() => {
             if (!gateway.isCurrent(scope)) {
@@ -301,7 +303,7 @@ export function CloudWorkerEnvironments(props: { machines: () => JSX.Element }) 
                 (image) => image.capture && image.capture.phase !== "uncertain",
               )
             ) {
-              polling.schedule();
+              polling.start();
             }
           });
         }

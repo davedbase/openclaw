@@ -1,3 +1,4 @@
+import { createPolled } from "@solid-primitives/timer";
 import type { JSX } from "@solidjs/web";
 import {
   Show,
@@ -34,7 +35,6 @@ import { registerSidebarAttentionEnglish } from "../i18n/locales/en-sidebar-atte
 import { registerUpdateActionsEnglish } from "../i18n/locales/en-update-actions.ts";
 import { registerEnglishCatalog, t } from "../lib/reactive/i18n.ts";
 import { listen } from "../lib/reactive/listener.ts";
-import { createInterval } from "../lib/reactive/timers.ts";
 import "../styles/sidebar-update-card.css";
 import { sidebarAttentionFocusRef } from "./sidebar-attention-focus.ts";
 import { isUpdateRunAttentionVisible } from "./sidebar-attention-update.ts";
@@ -121,19 +121,18 @@ export function SidebarUpdateCard(
   );
   const [checkingTarget, setCheckingTarget] = createOptimistic(false);
   const [expanded, setExpanded] = createSignal(false);
-  const [now, setNow] = createSignal(Date.now());
   let refreshPending: ReturnType<typeof refreshScope> | undefined;
   let targetCheckPending = false;
   const updateNativeAvailability = () => setNativeUpdateAvailable(hasNativeUpdateBridge());
   onSettled(() =>
     listen(window, NATIVE_UPDATE_AVAILABILITY_CHANGED_EVENT, updateNativeAvailability),
   );
-  createInterval(
-    () => setNow(Date.now()),
-    () => {
+  const now = createPolled(
+    () => Date.now(),
+    createMemo(() => {
       const state = props.updateSchedule?.campaign?.state;
-      return state === "countdown" || state === "waiting-for-idle" ? 1000 : undefined;
-    },
+      return state === "countdown" || state === "waiting-for-idle" ? 1000 : false;
+    }),
   );
   const visibleStatusBanner = () =>
     props.statusBanner?.source === "read" || !props.updateRun ? props.statusBanner : null;

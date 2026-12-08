@@ -1,4 +1,5 @@
-import { createMemo, createSignal, onSettled, refresh } from "solid-js";
+import { makePausableTimer } from "@solid-primitives/timer";
+import { createMemo, createSignal, onSettled, refresh, onCleanup } from "solid-js";
 import type { GatewayEventListener } from "../../api/gateway.ts";
 import type {
   OpenClawIdPeopleLink,
@@ -7,7 +8,6 @@ import type {
 } from "../../lib/openclaw-id/types.ts";
 import { projectGateway } from "../../lib/reactive/application.ts";
 import { useApplication } from "../../lib/reactive/context.ts";
-import { createTimeout } from "../../lib/reactive/timers.ts";
 import {
   renderSidebarIdentityMenu as SidebarIdentityMenu,
   type SidebarIdentityMenuParams,
@@ -63,7 +63,8 @@ export function OpenClawIdIdentityMenu(props: SidebarIdentityMenuParams) {
     return read;
   });
   const [copied, setCopied] = createSignal(false);
-  const resetCopied = createTimeout(() => setCopied(false), 2200);
+  const resetCopied = makePausableTimer(() => setCopied(false), 2200);
+  onCleanup(resetCopied.stop);
   const extension = createMemo(() => {
     const current = status();
     if (!current || current.status.state === "off") {
@@ -80,7 +81,7 @@ export function OpenClawIdIdentityMenu(props: SidebarIdentityMenuParams) {
           basePath: props.basePath,
           onLinkCopied: () => {
             setCopied(true);
-            resetCopied.schedule();
+            resetCopied.start();
           },
           onKeysChanged: () => context.sidebarAttention.refreshOpenClawId(),
         }),

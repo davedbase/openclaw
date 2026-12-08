@@ -1,4 +1,5 @@
-import { For, Show, createMemo, createSignal, onSettled } from "solid-js";
+import { makePausableTimer } from "@solid-primitives/timer";
+import { For, Show, createMemo, createSignal, onCleanup, onSettled } from "solid-js";
 import {
   buildContextBudgetCategories,
   buildDeferredContextGroups,
@@ -16,7 +17,6 @@ import { formatCompactTokenCount } from "../../../lib/format.ts";
 import { elementRef } from "../../../lib/reactive/element-ref.ts";
 import { registerEnglishCatalog, t } from "../../../lib/reactive/i18n.ts";
 import { createParkedProjection } from "../../../lib/reactive/parked-projection.ts";
-import { createTimeout } from "../../../lib/reactive/timers.ts";
 import { defineSolidBridge, type SolidBridgeElement } from "../../../lib/solid-bridge.ts";
 import { contextGrowthSteps, type ContextGrowthStep } from "../chat-context-growth.ts";
 import { getContextNoticeViewModel } from "./chat-composer-context-model.ts";
@@ -230,18 +230,20 @@ function ContextInspector(props: {
   const [highlight, setHighlight] = createSignal<string | null>(null);
   let pendingHighlight: string | null = null;
   let activeHighlight: string | null = null;
-  const highlightTimer = createTimeout(() => {
+  const highlightTimer = makePausableTimer(() => {
     activeHighlight = pendingHighlight;
     setHighlight(pendingHighlight);
-  });
+  }, 0);
+  onCleanup(highlightTimer.stop);
   const point = (id: string | null) => {
     pendingHighlight = id;
-    highlightTimer.cancel();
+    highlightTimer.stop();
     if (id && activeHighlight) {
       activeHighlight = id;
       setHighlight(id);
     } else {
-      highlightTimer.schedule(id ? 60 : 140);
+      highlightTimer.setDelay(id ? 60 : 140);
+      highlightTimer.start();
     }
   };
   const toggle = (id: string) => setOpen((current) => (current === id ? null : id));

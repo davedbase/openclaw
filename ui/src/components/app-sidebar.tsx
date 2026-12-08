@@ -1,4 +1,5 @@
 import "../styles/sidebar-attention-floating.css";
+import { makePausableTimer } from "@solid-primitives/timer";
 import { getObserver } from "@solidjs/signals";
 import type { JSX } from "@solidjs/web";
 import {
@@ -20,7 +21,6 @@ import { i18nRevision } from "../lib/reactive/i18n.ts";
 import { listen } from "../lib/reactive/listener.ts";
 import { createParkedProjection } from "../lib/reactive/parked-projection.ts";
 import { projectOwner, projectSource } from "../lib/reactive/projection.ts";
-import { createTimeout } from "../lib/reactive/timers.ts";
 import { areUiSessionKeysEquivalent } from "../lib/sessions/session-key.ts";
 import { defineSolidBridge, type SolidBridgeElement } from "../lib/solid-bridge.ts";
 import { PluginSurface } from "../plugins/control-ui-view.solid.tsx";
@@ -370,10 +370,11 @@ function AppSidebarContent(
       return snapshotProjection.read().saved;
     },
   });
-  const subtitleRefresh = createTimeout(() => {
+  const subtitleRefresh = makePausableTimer(() => {
     owner.sessionProjection.invalidate();
     owner.invalidate();
-  });
+  }, 0);
+  onCleanup(subtitleRefresh.stop);
   createEffect(
     () => {
       prepared();
@@ -391,8 +392,9 @@ function AppSidebarContent(
       // The projection owns the display deadline; this mounted view owns its timer.
       const deadline = owner.sessionProjection.subtitleDeadline;
       if (owner.isConnected && Number.isFinite(deadline)) {
-        subtitleRefresh.schedule(Math.max(0, deadline - Date.now()));
-        return subtitleRefresh.cancel;
+        subtitleRefresh.setDelay(Math.max(0, deadline - Date.now()));
+        subtitleRefresh.start();
+        return subtitleRefresh.stop;
       }
       return undefined;
     },

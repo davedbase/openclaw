@@ -1,7 +1,8 @@
+import { makePausableTimer } from "@solid-primitives/timer";
+import { onCleanup } from "solid-js";
 import type { GatewayBrowserClient } from "../../api/gateway.ts";
 import type { ApplicationContext, ApplicationGatewaySnapshot } from "../../app/context.ts";
 import { t } from "../../i18n/index.ts";
-import { createTimeout } from "../../lib/reactive/timers.ts";
 import type { GeneratedAvatar } from "./avatar-picker.tsx";
 import {
   identityDraftStatus,
@@ -36,12 +37,14 @@ export function createAgentIdentityEditor(
     onSaved: (agents: ApplicationContext["agents"]) => void;
   },
 ) {
-  const autosave = createTimeout(() => void save(), 550);
+  const autosave = makePausableTimer(() => void save(), 550);
+  onCleanup(autosave.stop);
 
   function schedule(delay = 550) {
-    autosave.cancel();
+    autosave.stop();
     if (identityDraftStatus(state.identityDraft) === "ready") {
-      autosave.schedule(delay);
+      autosave.setDelay(delay);
+      autosave.start();
     }
   }
 
@@ -94,7 +97,7 @@ export function createAgentIdentityEditor(
   }
 
   return {
-    cancel: autosave.cancel,
+    cancel: autosave.stop,
     schedule,
     forAgent(selectedAgentId: string | null) {
       const canEdit = () =>

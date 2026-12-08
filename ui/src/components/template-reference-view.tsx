@@ -1,3 +1,4 @@
+import { makePausableTimer } from "@solid-primitives/timer";
 import {
   createMemo,
   createSignal,
@@ -8,13 +9,13 @@ import {
   onSettled,
   Repeat,
   Show,
+  onCleanup,
 } from "solid-js";
 import type { ApplicationContext } from "../app/context.ts";
 import { registerTemplatesEnglish } from "../i18n/locales/en-templates.ts";
 import { ApplicationProvider } from "../lib/reactive/context.ts";
 import { registerEnglishCatalog, t } from "../lib/reactive/i18n.ts";
 import { listen } from "../lib/reactive/listener.ts";
-import { createTimeout } from "../lib/reactive/timers.ts";
 import { TemplateArtwork } from "../pages/agents-home/template-artwork.tsx";
 import { readTemplateReferenceEntry } from "../pages/agents-home/templates-catalog-client.ts";
 import { Popover } from "./solid/popover.tsx";
@@ -66,11 +67,12 @@ function ScopedTemplateReferenceView(props: {
     }
   });
   const preview = () => (props.intent.type === "click" ? props.intent : opened());
-  const close = createTimeout(() => {
+  const close = makePausableTimer(() => {
     if (!preview()) {
       props.onDismiss();
     }
   }, 180);
+  onCleanup(close.stop);
   // Hover/leave commands do not replace the card or repeat its catalog read.
   const target = createMemo(() => props.intent, {
     equals: (a, b) =>
@@ -79,8 +81,8 @@ function ScopedTemplateReferenceView(props: {
   // These listeners only exist while a reference is mounted, never at chat boot.
   onSettled(() => {
     const initialAnchor = target().anchor;
-    const leave = () => close.schedule();
-    const enter = () => close.cancel();
+    const leave = () => close.start();
+    const enter = () => close.stop();
     const stops = [
       listen(initialAnchor, "pointerleave", leave),
       listen(initialAnchor, "focusout", leave),
@@ -120,10 +122,10 @@ function ScopedTemplateReferenceView(props: {
               class="template-reference-card"
             >
               <div
-                onPointerEnter={() => close.cancel()}
-                onPointerLeave={() => close.schedule(180)}
-                onFocusIn={() => close.cancel()}
-                onFocusOut={() => close.schedule(180)}
+                onPointerEnter={() => close.stop()}
+                onPointerLeave={() => close.start()}
+                onFocusIn={() => close.stop()}
+                onFocusOut={() => close.start()}
               >
                 <Errored fallback={() => <p role="status">{t("templatesCatalog.unavailable")}</p>}>
                   <Loading

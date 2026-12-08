@@ -1,5 +1,15 @@
+import { makePausableTimer } from "@solid-primitives/timer";
 import type { JSX } from "@solidjs/web";
-import { Loading, Show, lazy, createMemo, createSignal, onSettled, useContext } from "solid-js";
+import {
+  Loading,
+  Show,
+  lazy,
+  createMemo,
+  createSignal,
+  onCleanup,
+  onSettled,
+  useContext,
+} from "solid-js";
 import { routeIdFromPath } from "../../../app-route-paths.ts";
 import { handleMarkdownCodeBlockClick } from "../../../components/markdown-code-blocks.ts";
 import {
@@ -29,7 +39,6 @@ import { registerEnglishCatalog, t } from "../../../lib/reactive/i18n.ts";
 import { listen } from "../../../lib/reactive/listener.ts";
 import { createParkedProjection } from "../../../lib/reactive/parked-projection.ts";
 import { projectOwner, projectSource } from "../../../lib/reactive/projection.ts";
-import { createTimeout } from "../../../lib/reactive/timers.ts";
 import { TemplateCreatorReview } from "../../templates/creator-review.tsx";
 import {
   hasAutomationActivity,
@@ -152,11 +161,12 @@ export function ChatThread(input: ChatThreadInput) {
     { loadingValue: undefined },
   );
   const isPresented = usePanePresentation(() => input.props.transcriptVisible ?? true);
-  const reveal = createTimeout(() => {
+  const reveal = makePausableTimer(() => {
     if (isPresented()) {
       setReady(true);
     }
-  });
+  }, 0);
+  onCleanup(reveal.stop);
   return (
     <div class="chat-thread-viewport" ref={[elementRef(input.props.onScrollPortRef)]}>
       <Show when={ready() || isPresented()}>
@@ -171,12 +181,12 @@ export function ChatThread(input: ChatThreadInput) {
               });
             } else {
               // Let this frame paint the composer before preparing the transcript in a task.
-              scheduleLayout(reveal, () => () => reveal.schedule());
+              scheduleLayout(reveal, () => () => reveal.start());
             }
             return () => {
               active = false;
               cancelLayout(reveal);
-              reveal.cancel();
+              reveal.stop();
             };
           });
           return (

@@ -1,3 +1,4 @@
+import { makePausableTimer } from "@solid-primitives/timer";
 import {
   createDeferred,
   createMemo,
@@ -9,14 +10,15 @@ import {
   Loading,
   onSettled,
   Show,
+  onCleanup,
 } from "solid-js";
 import type { GatewaySessionRow, SessionsListResult } from "../../api/types.ts";
 import { IpLocation } from "../../components/ip-location.tsx";
 import { Icon } from "../../components/solid/icon.tsx";
 import { SettingsStatus, SettingsSegmented } from "../../components/solid/settings-ui.tsx";
 import { registerActivityEnglish } from "../../i18n/locales/en-activity.ts";
-import { formatUiError } from "../../lib/format-error.ts";
 import "../../components/solid/viewer-facepile.tsx";
+import { formatUiError } from "../../lib/format-error.ts";
 import { formatTimeAgo } from "../../lib/format.ts";
 import { projectPresenceConnections } from "../../lib/presence-connections.ts";
 import {
@@ -28,7 +30,6 @@ import {
 import { registerEnglishCatalog, getLocale, t } from "../../lib/reactive/i18n.ts";
 import { createKeyedListMotion } from "../../lib/reactive/keyed-list-motion.ts";
 import { listen } from "../../lib/reactive/listener.ts";
-import { createTimeout } from "../../lib/reactive/timers.ts";
 import { PeopleControl } from "./session-activity-people.tsx";
 import { renderSessionActivityPulse as SessionActivityPulse } from "./session-activity-pulse.tsx";
 import { SessionLinkView } from "./session-activity-row.tsx";
@@ -306,20 +307,21 @@ export function renderSessionActivityView(props: SessionActivityViewProps) {
   // The compact layout scrolls the page; the desktop layout scrolls the feed.
   let page: Element | null;
   const away = () => main.scrollTop > 1 || (page?.scrollTop ?? 0) > 1;
-  const settle = createTimeout(() => {
+  const settle = makePausableTimer(() => {
     if (!away()) {
       setReadingScope(undefined);
     }
   }, 180);
+  onCleanup(settle.stop);
   onSettled(() => {
     page = main.closest("main.content");
     const scroll = () => {
       if (away()) {
-        settle.cancel();
+        settle.stop();
         setReadingScope(scope());
       } else {
         // Momentum and direction reversals can briefly touch the top.
-        settle.schedule();
+        settle.start();
       }
     };
     scroll();
