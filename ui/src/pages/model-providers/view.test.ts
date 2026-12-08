@@ -271,6 +271,34 @@ describe("renderModelProviders", () => {
     expect(retry?.disabled).toBe(false);
   });
 
+  it("clears a first discovery failure while its retry is pending", async () => {
+    const failed = props({ catalogDiscoveryError: "A provider failed discovery." });
+    const discovery = Promise.withResolvers<string | null>();
+    const container = mount({
+      ...failed,
+      onCatalogRetry: () =>
+        mount(
+          {
+            ...failed,
+            catalogReceipt: { promise: discovery.promise },
+            catalogDiscoveryError: null,
+          },
+          container,
+        ),
+    });
+    const alert = () => container.querySelector('.model-providers__catalog-progress[role="alert"]');
+    await waitForFast(() => expect(alert()).not.toBeNull());
+
+    alert()!.querySelector("button")!.click();
+    flush();
+    await waitForFast(() => expect(alert()).toBeNull());
+
+    discovery.resolve(null);
+    await Promise.resolve();
+    flush();
+    expect(alert()).toBeNull();
+  });
+
   it("keeps listing failures quiet until something is set up", async () => {
     const failure = "Couldn’t load models from acp-opencode, openai. Try again.";
     const alert = (container: HTMLElement) =>

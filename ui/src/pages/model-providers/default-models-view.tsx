@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { createMemo, Errored, isPending, latest, Loading } from "solid-js";
+import { createMemo, Errored, Loading } from "solid-js";
 import { splitTrailingAuthProfile } from "../../../../src/agents/model-ref-profile.js";
 import { dedupeByKey } from "../../../../src/shared/dedupe-by-key.js";
 import type { FastMode, ModelAuthStatusProvider, ModelAuthStatusResult } from "../../api/types.ts";
@@ -133,24 +133,23 @@ function CatalogProgress(props: DefaultModelsViewProps): JSX.Element {
   });
   return (
     <div class="model-providers__catalog-feedback">
-      <Errored
-        fallback={(failure, reset) => {
-          const retry = () => {
-            props.onCatalogRetry();
-            reset();
-          };
-          return (
-            <Loading>
-              <CatalogFeedback
-                error={isPending(read) ? undefined : formatUiError(failure())}
-                onRetry={retry}
-              />
-            </Loading>
-          );
-        }}
-      >
-        <Loading>{latest(read)}</Loading>
-      </Errored>
+      {/* Each discovery receipt re-arms the slot, so a retry clears the previous failure even
+          when no discovery has succeeded yet: isPending stays false for a read without a value. */}
+      <Loading on={receipt()}>
+        <Errored
+          fallback={(failure, reset) => (
+            <CatalogFeedback
+              error={formatUiError(failure())}
+              onRetry={() => {
+                props.onCatalogRetry();
+                reset();
+              }}
+            />
+          )}
+        >
+          {read()}
+        </Errored>
+      </Loading>
     </div>
   );
 }
