@@ -1,5 +1,5 @@
 import type { JSX } from "@solidjs/web";
-import { createEffect, createSignal, Errored, For, lazy, Loading, Show, onSettled } from "solid-js";
+import { createSignal, Errored, For, lazy, Loading, Show, onSettled } from "solid-js";
 import type { MessageReactionSummary } from "../../../../../packages/gateway-protocol/src/index.js";
 import { isReactionEmoji } from "../../../../../packages/gateway-protocol/src/reaction-emoji.js";
 import { Icon } from "../../../components/solid/icon.tsx";
@@ -44,6 +44,12 @@ const SEARCH_DEFAULTS = [
 ] as const;
 let nextPickerId = 0;
 
+/** Runs once the surrounding Loading content (the lazy search panel) has committed. */
+function FocusWhenSettled(props: { focus: () => void }) {
+  onSettled(() => props.focus());
+  return null;
+}
+
 export function MessageReactionPicker(props: {
   onSelect?: (emoji: string, remove: boolean) => void;
   activeEmoji: ReadonlySet<string>;
@@ -66,8 +72,8 @@ export function MessageReactionPicker(props: {
   const triggerId = `reaction-trigger-${++nextPickerId}`;
   let popover: PopoverHandle | undefined;
   let trigger!: HTMLButtonElement;
-  // The lazy search input arrives through a ref; focus it once it is committed.
-  const [searchInput, setSearchInput] = createSignal<HTMLInputElement>();
+  // The lazy search input arrives through a ref; FocusWhenSettled focuses it once committed.
+  let searchInput: HTMLInputElement | undefined;
   let backButton: HTMLButtonElement | undefined;
   const paletteButtons: HTMLButtonElement[] = [];
   const stop: (() => void)[] = [];
@@ -80,21 +86,13 @@ export function MessageReactionPicker(props: {
       return;
     }
     (custom()
-      ? searchInput()?.isConnected
-        ? searchInput()
+      ? searchInput?.isConnected
+        ? searchInput
         : backButton
       : (paletteButtons.find((button) => button.getAttribute("aria-pressed") === "true") ??
         paletteButtons[0])
     )?.focus();
   };
-  createEffect(
-    () => (custom() ? searchInput() : undefined),
-    (input) => {
-      if (input && popover?.overlay.open) {
-        input.focus();
-      }
-    },
-  );
   onSettled(() => () => stop.forEach((dispose) => dispose()));
   const close = () => popover?.overlay.request(false, "return");
   const select = (emoji: string) => {
@@ -292,7 +290,9 @@ export function MessageReactionPicker(props: {
                     }
                   >
                     <EmojiSearchPanel
-                      inputRef={setSearchInput}
+                      inputRef={(input) => {
+                        searchInput = input;
+                      }}
                       query={query()}
                       onQueryChange={search}
                       onSelect={select}
@@ -309,6 +309,7 @@ export function MessageReactionPicker(props: {
                       }}
                       leading={back()}
                     />
+                    <FocusWhenSettled focus={focusPicker} />
                   </Loading>
                 </Errored>
               </div>
