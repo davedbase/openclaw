@@ -571,6 +571,19 @@ export function Menu(props: BranchProps): JSX.Element {
       );
     }
   };
+  // Kobalte's list stays focused while focus remains inside its box, and refocuses its row
+  // whenever that row updates. Nested menus, popovers and embedded fields render inside the box
+  // here, so focus moving to them leaves the list for Kobalte. The surface restores the event
+  // before any consumer handler sees it.
+  const leaveList = (event: FocusEvent) => {
+    const next = event.relatedTarget;
+    if (
+      next instanceof HTMLElement &&
+      !(next.hasAttribute("data-key") && ownsMenuTarget(overlay, next))
+    ) {
+      Object.defineProperty(event, "relatedTarget", { configurable: true, value: null });
+    }
+  };
   // Kobalte calls this before proposing its Escape close; the registry already owns Escape.
   const markEscape = () => {
     initialIdentity.tree.escapeInFlight = true;
@@ -693,6 +706,13 @@ export function Menu(props: BranchProps): JSX.Element {
                 // Kobalte reads these props inside its effects; plain calls keep the compiler
                 // from wrapping conditionals in memos created there.
                 const blocked = () => Boolean(item().disabled) && !focusableDisabled();
+                // Kobalte appends a row without an element (a custom render that rendered
+                // nothing) to its collection's end, so wrap and End would land on it. Keep
+                // such rows out of navigation until their element exists.
+                const [rowElement, setRowElement] = createSignal<HTMLElement | undefined>(undefined, {
+                  ownedWrite: true,
+                });
+                const navigable = () => !blocked() && Boolean(rowElement());
                 const ariaChecked = () =>
                   item().type ? (item().checked ? "true" : "false") : undefined;
                 const ariaDisabled = () => (item().disabled ? "true" : undefined);
@@ -799,6 +819,7 @@ export function Menu(props: BranchProps): JSX.Element {
                           ref(element);
                         }
                       };
+                      setRowElement(element);
                       apply(kobalte.ref);
                     },
                   });
@@ -812,7 +833,7 @@ export function Menu(props: BranchProps): JSX.Element {
                     id={`${initialIdentity.id}:${item().id}`}
                     textValue={item().label}
                     closeOnSelect={false}
-                    disabled={blocked()}
+                    disabled={!navigable()}
                     role={itemRole(item().type)}
                     aria-label={item().label}
                     aria-checked={ariaChecked()}
@@ -896,6 +917,10 @@ export function Menu(props: BranchProps): JSX.Element {
     onFocusOutside: preventDefault,
     onInteractOutside: preventDefault,
     onEscapeKeyDown: markEscape,
+    onFocusOut: leaveList,
+    // Every mounted list is a Kobalte layer with a window Escape shortcut, open or not; with a
+    // dismiss handler that shortcut prevents every page Escape (native dialog cancel included).
+    onDismiss: undefined,
   } as const;
   const content = () => (
     <PopperContext value={inertPopper}>
@@ -1069,6 +1094,11 @@ export function Menu(props: BranchProps): JSX.Element {
           aria-label={props.label}
           aria-labelledby={initialIdentity.triggerId}
           dir={direction()}
+          onFocusOut={(event: FocusEvent) => {
+            if (Object.hasOwn(event, "relatedTarget")) {
+              Reflect.deleteProperty(event, "relatedTarget");
+            }
+          }}
           onOverlay-after-show={(event: Event) => {
             if (event.target === surface) {
               props.onAfterShow?.(event);

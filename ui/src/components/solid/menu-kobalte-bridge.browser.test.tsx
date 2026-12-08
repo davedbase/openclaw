@@ -111,6 +111,25 @@ it("leaves Escape to the registry when focus stays on the root trigger", async (
   expect(surface().matches(":popover-open")).toBe(true);
 });
 
+it("leaves unrelated Escape defaults to the page while a mounted menu is closed", async () => {
+  mountMenu();
+  const dialog = document.createElement("dialog");
+  dialog.append(document.createElement("button"));
+  document.body.append(dialog);
+  extraNodes.push(dialog);
+  const prevented: boolean[] = [];
+  const onWindowKey = (event: KeyboardEvent) => prevented.push(event.defaultPrevented);
+  window.addEventListener("keydown", onWindowKey);
+  try {
+    dialog.showModal();
+    await userEvent.keyboard("{Escape}");
+    expect(prevented).toEqual([false]);
+    expect(dialog.open).toBe(false);
+  } finally {
+    window.removeEventListener("keydown", onWindowKey);
+  }
+});
+
 it("keeps typing and hover from moving focus out of a menu search field", async () => {
   mountControls((controls) => ({
     items: [
