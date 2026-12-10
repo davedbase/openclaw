@@ -41,7 +41,7 @@ export function projectI18n(source: {
   };
 }
 
-/** Solid consumers retain t("key") without loading signals in the existing Lit entry. */
+/** Reading t("key") in a Solid scope tracks locale and catalog changes. */
 const translation = projectI18n(i18n);
 export const t = translation.t;
 export const getLocale = translation.locale;

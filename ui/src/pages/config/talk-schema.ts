@@ -1,5 +1,5 @@
 import type { TalkCatalogResult } from "@openclaw/gateway-protocol";
-// Config-facts module for the curated Talk settings page. No lit imports: like
+// Config-facts module for the curated Talk settings page. No rendering imports: like
 // memory-schema.ts, settings search evaluates these facts from the startup
 // chunk and must not pull settings UI code in with them.
 import { asOptionalRecord as readRecord } from "@openclaw/normalization-core/record-coerce";

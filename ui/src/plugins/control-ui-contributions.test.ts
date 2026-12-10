@@ -593,7 +593,7 @@ describe("native plugin session actions", () => {
     const { element, sessions, run, request } = await mountActions();
     const button = () => element.querySelector<HTMLButtonElement>("button")!;
 
-    // Click in the same turn as publication, before Lit can update the old button.
+    // Click in the same turn as publication, before Solid can update the old button.
     sessions.patchRowLocal(sessionKey, { hasActiveRun: true });
     button().click();
     expect(run.mock.calls.length).toBe(0);

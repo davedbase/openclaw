@@ -497,7 +497,7 @@ suite.define(() => {
         const lazyHost = document.createElement("openclaw-proof-recovery-title");
         lazyHost.style.display = "block";
         lazyHost.style.minHeight = `${height}px`;
-        // Keep Lit's marker and text nodes intact for reconnect-driven renders.
+        // Keep the text node first: Solid writes later title updates through firstChild.data.
         for (const child of title.childNodes) {
           if (child.nodeType === Node.TEXT_NODE) {
             child.textContent = "";

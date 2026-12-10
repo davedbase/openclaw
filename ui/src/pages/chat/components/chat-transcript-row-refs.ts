@@ -66,7 +66,7 @@ export class TranscriptRowRefs {
         return;
       }
       this.updateQueued = true;
-      // Both Lit and Solid refs can run before connection. Pruning in the same
+      // Solid refs can run before the row connects. Pruning in the same
       // commit must wait too, or it can unobserve newly registered sibling rows.
       queueMicrotask(() => {
         this.updateQueued = false;

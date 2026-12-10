@@ -12,7 +12,7 @@ const ASSISTANT_IDENTITY_LIMITS = {
 } as const;
 type AssistantIdentityField = keyof typeof ASSISTANT_IDENTITY_LIMITS;
 // Mirrors lib/agents/display avatar URL handling. Keep this local so assistant
-// identity loading does not import agent display helpers or Lit templates.
+// identity loading does not import the agent display helpers.
 const SAME_ORIGIN_AVATAR_URL_RE = /^\/(?!\/)/;
 const URI_SCHEME_RE = /^[a-z][a-z0-9+.-]*:/i;
 

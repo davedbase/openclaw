@@ -527,7 +527,7 @@ export class BrowserPanelStream {
     if (url) {
       this.retiringUrls.add(url);
     }
-    // The previous image must survive until Lit has committed its replacement.
+    // The previous image must survive until the host has rendered its replacement.
     await this.host.host.updateComplete;
     if (url && this.retiringUrls.delete(url)) {
       URL.revokeObjectURL(url);

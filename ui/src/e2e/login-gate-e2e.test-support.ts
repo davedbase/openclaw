@@ -363,7 +363,7 @@ async function mountLoginGate(page: Page, lastError: string | null): Promise<voi
   await page.waitForFunction(() => window.openclawControlUi?.snapshot().booted === true);
   await page.evaluate(async (failureMessage) => {
     await customElements.whenDefined("openclaw-login-gate");
-    // This remaining Lit component owns its fixture props; keep all real root callbacks.
+    // The Solid bridge renders from one props object; spread it to keep the real root callbacks.
     const gate = document.querySelector("openclaw-login-gate") as
       | (HTMLElement & { props: Record<string, unknown>; updateComplete: Promise<unknown> })
       | null;

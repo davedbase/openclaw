@@ -10,5 +10,5 @@ export const CHAT_PANE_LIFECYCLE_CHANGED_EVENT = "openclaw-chat-pane-lifecycle-c
 /** A pane entered or left transient history/subscription recovery. */
 export const CHAT_HISTORY_RECOVERY_CHANGED_EVENT = "openclaw-chat-history-recovery-changed";
 
-/** Run activity stays observable while hidden panes defer their Lit render. */
+/** Run activity stays observable while hidden panes defer their render. */
 export const CHAT_RUN_ACTIVITY_CHANGED_EVENT = "openclaw-chat-run-activity-changed";

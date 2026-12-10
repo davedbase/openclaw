@@ -387,7 +387,7 @@ export class SessionCatalogLiveState {
   }
 }
 
-/** Runs one progressive list/reconciliation cycle without binding it to a Lit element. */
+/** Runs one progressive list/reconciliation cycle without binding it to a custom element. */
 export async function refreshSessionCatalogsLive(params: {
   live: SessionCatalogLiveState;
   client: GatewayBrowserClient;

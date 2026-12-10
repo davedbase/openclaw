@@ -19,7 +19,7 @@ export type CommandPalette = SolidBridgeElement<CommandPaletteProperties, Comman
 };
 
 const states = new WeakMap<HTMLElement, CommandPaletteState>();
-// A retained Lit caller can reopen immediately after reconnecting, before Solid mounts.
+// The shell loader can open or toggle the palette once the host connects, before Solid mounts.
 const pendingOpen = new WeakMap<
   HTMLElement,
   { input?: CommandPaletteOpenInput | CommandPaletteInputHandoff }

@@ -247,7 +247,7 @@ export class InstantThreadHandoff {
         this.returnLocation,
       );
       await rollback.ready;
-      // Route renderers publish through Lit microtasks after the router settles.
+      // Route renderers publish in microtasks after the router settles.
       await new Promise<void>((resolve) => {
         globalThis.setTimeout(resolve, 0);
       });

@@ -418,7 +418,7 @@ export class FirstRunSetup {
       return;
     }
     // Capture the verified target before config refresh can replace the hello
-    // and retire the Lit task that otherwise owns this response.
+    // and end the wizard run that otherwise owns this response.
     activation.modelRef = modelActivation.modelRef;
     activation.modelTarget = modelActivation.modelTarget;
     activation.outcome = "verified";

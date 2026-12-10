@@ -174,8 +174,8 @@ export class ChatPageRetainedSessions {
       retained = new Map();
       this.sessionsByPane.set(pane.id, retained);
     }
-    // Map order owns eviction recency; fixed slots keep surviving panes from
-    // disconnecting when Lit removes or moves a sibling.
+    // Map order owns eviction recency; fixed slots keep surviving panes mounted
+    // in the unkeyed slot list when a sibling is removed or moved.
     const slots: (string | undefined)[] = Array.from(
       { length: RETAINED_SESSIONS_PER_PANE },
       () => undefined,
