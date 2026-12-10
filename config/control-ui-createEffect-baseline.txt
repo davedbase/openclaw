@@ -35,13 +35,13 @@ ui/src/lib/reactive/gateway-page.ts	1
 ui/src/lib/reactive/layout-measurement.ts	1
 ui/src/lib/reactive/live-value.ts	1
 ui/src/lib/reactive/native-draft.ts	1
-ui/src/lib/reactive/observers.ts	2
+ui/src/lib/reactive/observers.ts	1
 ui/src/lib/reactive/overlay-anchor.ts	1
 ui/src/lib/reactive/pending-focus.ts	1
 ui/src/lib/reactive/scroll-state.ts	2
 ui/src/lib/reactive/shadow-styles.ts	1
 ui/src/lib/reactive/stream-auto-follow.ts	1
-ui/src/lib/reactive/timers.ts	2
+ui/src/lib/reactive/timers.ts	1
 ui/src/lib/reactive/visible-poll.ts	1
 ui/src/pages/activity/activity-page.tsx	1
 ui/src/pages/agents/agents-page.tsx	1

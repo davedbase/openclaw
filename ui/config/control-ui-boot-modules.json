@@ -9,7 +9,6 @@
   "node_modules/@openclaw/uirouter/dist/index.js",
   "node_modules/@solid-primitives/event-listener/dist/eventListener.js",
   "node_modules/@solid-primitives/i18n/dist/index.js",
-  "node_modules/@solid-primitives/intersection-observer/dist/index.js",
   "node_modules/@solid-primitives/media/dist/index.js",
   "node_modules/@solid-primitives/mutation-observer/dist/index.js",
   "node_modules/@solid-primitives/rootless/dist/index.js",
@@ -857,6 +856,7 @@
   "ui/src/lib/reactive/shared-owner-projection.ts",
   "ui/src/lib/reactive/theme-branding.ts",
   "ui/src/lib/reactive/theme.ts",
+  "ui/src/lib/reactive/timers.ts",
   "ui/src/lib/reactive/visible-clock.ts",
   "ui/src/lib/section-navigation.ts",
   "ui/src/lib/session-attention.ts",
@@ -1132,6 +1132,7 @@
   "ui/src/styles/tabs.css"
  ],
  "new": [
+  "node_modules/@solid-primitives/intersection-observer/dist/index.js",
   "packages/gateway-protocol/src/worker-capacity.ts",
   "src/agents/github-host.ts",
   "src/config/patch-replace-paths.ts",
@@ -1275,7 +1276,6 @@
   "ui/src/styles/select-picker.css"
  ],
  "chat": [
-  "node_modules/@solid-primitives/resize-observer/dist/index.js",
   "node_modules/@tanstack/virtual-core/dist/esm/index.js",
   "node_modules/@tanstack/virtual-core/dist/esm/lazy-measurements.js",
   "node_modules/@tanstack/virtual-core/dist/esm/utils.js",
