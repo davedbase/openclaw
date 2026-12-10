@@ -1,8 +1,8 @@
+/** @jsxImportSource @solidjs/web */
 import {
   normalizeWorkboardSessionsBoardSpec,
   type WorkboardSessionsBoardSpec,
 } from "@openclaw/workboard-contract";
-/** @jsxImportSource @solidjs/web */
 import { createMediaQuery } from "@solid-primitives/media";
 import {
   action,
