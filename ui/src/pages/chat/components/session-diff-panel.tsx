@@ -3,7 +3,6 @@ import {
   createSignal,
   createStore,
   Errored,
-  isPending,
   latest,
   Loading,
   onCleanup,
@@ -141,13 +140,29 @@ export function SessionDiffPanel(props: SessionDiffProps) {
     deferred: false,
   }));
   const [computing, setComputing] = createSignal(false);
-  // The queued plain request can start even while its read parks a commit.
-  const readiness = createMemo(() => {
+  // Each request publishes its settled receipt. Presenting readiness from this
+  // owner fact, not from a pending promise, keeps the request from holding the
+  // frame that changed its owner.
+  const [settled, setSettled] = createSignal<{
+    request: ReturnType<typeof request>;
+    status: { error: unknown } | null;
+  }>();
+  const receipt = () => {
+    const current = settled();
+    return current?.request === latest(request) ? current : undefined;
+  };
+  // The queued plain request can start even while another read parks a commit.
+  createMemo(() => {
     const initialRequest = request();
     let active = true;
     onCleanup(() => {
       active = false;
       initialRequest.result.resolve(null);
+    });
+    void initialRequest.result.promise.then((status) => {
+      if (active) {
+        setSettled({ request: initialRequest, status });
+      }
     });
     queueMicrotask(() => {
       void loadRequest(
@@ -156,7 +171,6 @@ export function SessionDiffPanel(props: SessionDiffProps) {
         initialRequest.reload?.target === initialRequest.target,
       );
     });
-    return initialRequest.result.promise;
   });
   const presentationScope = createMemo(
     () => ({ owner: props.owner, scope: scope(), available: Boolean(props.loader) }),
@@ -176,8 +190,6 @@ export function SessionDiffPanel(props: SessionDiffProps) {
       (current?.owner !== destination.owner || current.scope !== destination.scope)
     );
   };
-  // Observe the same receipt before first paint without suspending the controls.
-  const readStatus = createMemo(() => request().result.promise, { loadingValue: undefined });
   const syncData = createMemo(() => {
     const current = value();
     const { root, branch } = current?.owner === props.owner ? current.result : {};
@@ -584,11 +596,13 @@ export function SessionDiffPanel(props: SessionDiffProps) {
     };
   }
   const viewBindings: SessionDiffViewBindings = {
-    loading: () =>
-      isPending(readStatus) ||
-      (latest(readStatus) === undefined
-        ? Boolean(props.loader)
-        : latest(readStatus) === null && awaitingDestination()),
+    loading: () => {
+      const current = receipt();
+      if (!current) {
+        return settled() === undefined ? Boolean(props.loader) : true;
+      }
+      return current.status === null && awaitingDestination();
+    },
     props,
     desktop,
     mobile,
@@ -672,7 +686,7 @@ export function SessionDiffPanel(props: SessionDiffProps) {
             </Show>
           }
         >
-          <Show when={isPending(readiness) ? null : latest(readiness)} fallback={<Result />}>
+          <Show when={receipt()?.status} fallback={<Result />}>
             {(failed) => (
               <Errored
                 fallback={(error, reset) => (
