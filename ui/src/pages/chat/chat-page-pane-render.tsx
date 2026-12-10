@@ -105,27 +105,23 @@ type SplitRenderOptions = {
   onResizeEnd: () => void;
 };
 export function createChatPageSnapshot(layout: ChatSplitLayout, options: SplitRenderOptions) {
-  const cells = new Map(
-    layout.columns.flatMap((column, columnIndex) =>
-      column.panes.map(
-        (pane, paneIndex) =>
-          [
-            pane.id,
-            {
-              ...options.pane,
-              active: options.pane.presented && pane.id === layout.activePaneId,
-              ownerKey: JSON.stringify([column.id, pane.id]),
-              pane,
-              panePosition: { column: columnIndex + 1, row: paneIndex + 1 },
-              sessionSlots: options.retainedSessions.get(pane.id) ?? [],
-              unbound: options.unboundPaneIds?.has(pane.id) ?? false,
-              weight: expectDefined(column.paneWeights[paneIndex], "rendered split pane weight"),
-            },
-          ] as const,
-      ),
-    ),
-  );
-  return { layout, options, cells };
+  // Rows read their column weight and cell from these records, never by lookup, so a
+  // closing row never reads the next snapshot before its For disposes it.
+  const columns = layout.columns.map((column, columnIndex) => ({
+    column,
+    weight: expectDefined(layout.columnWeights[columnIndex], "rendered split column weight"),
+    cells: column.panes.map((pane, paneIndex) => ({
+      ...options.pane,
+      active: options.pane.presented && pane.id === layout.activePaneId,
+      ownerKey: JSON.stringify([column.id, pane.id]),
+      pane,
+      panePosition: { column: columnIndex + 1, row: paneIndex + 1 },
+      sessionSlots: options.retainedSessions.get(pane.id) ?? [],
+      unbound: options.unboundPaneIds?.has(pane.id) ?? false,
+      weight: expectDefined(column.paneWeights[paneIndex], "rendered split pane weight"),
+    })),
+  }));
+  return { layout, options, columns };
 }
 export type ChatPageSnapshot = ReturnType<typeof createChatPageSnapshot>;
 
@@ -349,48 +345,48 @@ function SplitLayout(props: { snapshot: ChatPageSnapshot }) {
         },
       ]}
     >
-      <For each={layout().columns} keyed={(column) => column.id}>
-        {(column, columnIndex) => (
-          <>
-            <div
-              class={[
-                "chat-split-view__column",
-                {
-                  "chat-split-view__column--narrow-hidden":
-                    options().pane.narrow &&
-                    !column().panes.some((pane) => pane.id === layout().activePaneId),
-                },
-              ]}
-              style={{
-                flex: `${options().pane.narrow ? 1 : expectDefined(layout().columnWeights[columnIndex()], "rendered split column weight")} 1 0`,
-              }}
-            >
-              <For each={column().panes} keyed={(pane) => pane.id}>
-                {(pane, paneIndex) => (
-                  <>
-                    <ChatPagePaneCell
-                      options={expectDefined(
-                        props.snapshot.cells.get(pane().id),
-                        "rendered split pane",
-                      )}
-                    />
-                    <Show when={!options().pane.narrow && paneIndex() < column().panes.length - 1}>
-                      <SplitDivider
-                        index={paneIndex()}
-                        column={column()}
-                        layout={layout()}
-                        options={options()}
-                      />
-                    </Show>
-                  </>
-                )}
-              </For>
-            </div>
-            <Show when={!options().pane.narrow && columnIndex() < layout().columns.length - 1}>
-              <SplitDivider index={columnIndex()} layout={layout()} options={options()} />
-            </Show>
-          </>
-        )}
+      <For each={props.snapshot.columns} keyed={(entry) => entry.column.id}>
+        {(entry, columnIndex) => {
+          const column = () => entry().column;
+          return (
+            <>
+              <div
+                class={[
+                  "chat-split-view__column",
+                  {
+                    "chat-split-view__column--narrow-hidden":
+                      options().pane.narrow &&
+                      !column().panes.some((pane) => pane.id === layout().activePaneId),
+                  },
+                ]}
+                style={{
+                  flex: `${options().pane.narrow ? 1 : entry().weight} 1 0`,
+                }}
+              >
+                <For each={entry().cells} keyed={(cell) => cell.pane.id}>
+                  {(cell, paneIndex) => (
+                    <>
+                      <ChatPagePaneCell options={cell()} />
+                      <Show
+                        when={!options().pane.narrow && paneIndex() < column().panes.length - 1}
+                      >
+                        <SplitDivider
+                          index={paneIndex()}
+                          column={column()}
+                          layout={layout()}
+                          options={options()}
+                        />
+                      </Show>
+                    </>
+                  )}
+                </For>
+              </div>
+              <Show when={!options().pane.narrow && columnIndex() < layout().columns.length - 1}>
+                <SplitDivider index={columnIndex()} layout={layout()} options={options()} />
+              </Show>
+            </>
+          );
+        }}
       </For>
     </div>
   );
