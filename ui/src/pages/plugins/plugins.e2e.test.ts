@@ -779,6 +779,12 @@ describeControlUiE2e("Control UI Plugins mocked Gateway E2E", () => {
     await waitForControlUiFrameLayout([explore]);
     await capture("before");
     const held = await headingTops();
+    // The refill moves the overview's Zulip card from slot 3 to its ranked slot 6. Solid
+    // moves kept rows with Element.moveBefore, so Chrome reports that intended reorder as
+    // a layout shift; every other shift still counts.
+    await explore
+      .locator(`[data-plugin-id="${channelItems[5]!.id}"]`)
+      .evaluate((card) => card.classList.add("e2e-reordered-card"));
     const shifts = await observeLayoutShifts(page);
     const stages = [];
     // No user action: the overview stays readable while its continuation requests are held.
@@ -810,7 +816,13 @@ describeControlUiE2e("Control UI Plugins mocked Gateway E2E", () => {
       );
     }
     expect(stages).toEqual([held, held]);
-    expect(observed.value).toBe(0);
+    expect(
+      observed.entries.filter(
+        (entry) =>
+          !entry.hadRecentInput &&
+          entry.sources.some((source) => !source.node?.includes(".e2e-reordered-card")),
+      ),
+    ).toEqual([]);
   }
 
   it("renders grouped catalog cards and switches to raw filtered results", async () => {
