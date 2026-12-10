@@ -38,8 +38,11 @@ export function DraftWelcome(props: {
       defaultAgentId: resolveUiSelectedGlobalAgentId(options().sessionHost ?? {}),
     }),
     {
+      // Solid 2.0.5 compares a recovery from a failed first run against undefined.
       equals: (previous, next) =>
-        previous.sessionKey === next.sessionKey && previous.defaultAgentId === next.defaultAgentId,
+        previous !== undefined &&
+        previous.sessionKey === next.sessionKey &&
+        previous.defaultAgentId === next.defaultAgentId,
     },
   );
   const excluded = createMemo(() => options().hideSecondaryContent || options().modelSetupRequired);
