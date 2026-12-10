@@ -1,5 +1,4 @@
-import { makePausableTimer } from "@solid-primitives/timer";
-import { createMemo, createSignal, createUniqueId, onCleanup, onSettled, Show } from "solid-js";
+import { createMemo, createSignal, createUniqueId, onSettled, Show } from "solid-js";
 import type { ImageLightboxItem } from "../../../components/image-lightbox.types.ts";
 import { Icon } from "../../../components/solid/icon.tsx";
 import { Menu } from "../../../components/solid/menu.tsx";
@@ -9,6 +8,7 @@ import { registerChatMediaEnglish } from "../../../i18n/locales/en-chat-media.ts
 import { readBlobAsDataUrl } from "../../../lib/blob-data-url.ts";
 import { copyToClipboard } from "../../../lib/clipboard.ts";
 import { t, registerEnglishCatalog } from "../../../lib/reactive/i18n.ts";
+import { createTimeout } from "../../../lib/reactive/timers.ts";
 import { isAbsolutePath } from "../../new-session/path.ts";
 import { FileDownloadButton } from "./chat-file-download-button.tsx";
 import type { FileViewControls } from "./chat-file-reader-controls.ts";
@@ -37,8 +37,7 @@ export function SidebarImage(props: {
   const id = createUniqueId();
   const [feedback, setFeedback] = createSignal<"copied" | "failed" | null>(null);
   const [imageError, setImageError] = createSignal(false);
-  const feedbackTimer = makePausableTimer(() => setFeedback(null), 0);
-  onCleanup(feedbackTimer.stop);
+  const feedbackTimer = createTimeout(() => setFeedback(null), 0);
   let disposed = false;
   onSettled(() => () => {
     disposed = true;

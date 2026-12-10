@@ -125,12 +125,20 @@ Upstream `create*` and `make*` helpers register cleanup on the current
 owner, so call them in a component body or plain owner, never in `onSettled`,
 ref callbacks or effect apply. Their effect computations run during setup: read
 refs through signals, or wrap ref- and ancestry-based targets in
-`createSettledTargets()` from `observers.ts`.
+`createSettledTargets()` from `observers.ts`. When a `make*` helper would need
+`createEffect` or `onCleanup` wiring in a component, use an owner below.
 
 These internals stay because upstream lacks what their callers need:
 
 - `observeResize` and `observeIntersection` pool one native observer per
   document and options across hot lists, and work without an owner.
+  `createPooledObserver(targets, observe, callback, options)` holds one pooled
+  subscription for settled reactive targets: upstream resize delivery is
+  per element and drops same-size entries, and upstream intersection
+  primitives take no reactive targets with a callback.
+- `createTimeout` owns a `makePausableTimer` and re-arms it from the full delay
+  when a reactive delay changes; upstream `createPausableTimer` carries the
+  elapsed fraction instead and has no per-start delay.
 - `readVisibleTime` and `useVisiblePoll` share one visibility-aware clock or
   poll per cadence; upstream timers do not pause while the document is hidden.
 - `listen()` returns an owner-free disposer for plain TypeScript owners, pools

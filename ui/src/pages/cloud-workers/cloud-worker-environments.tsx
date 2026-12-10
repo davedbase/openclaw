@@ -1,4 +1,3 @@
-import { makePausableTimer } from "@solid-primitives/timer";
 import type { JSX } from "@solidjs/web";
 import {
   action,
@@ -13,7 +12,6 @@ import {
   Loading,
   Show,
   onSettled,
-  onCleanup,
 } from "solid-js";
 import type {
   EnvironmentSummary,
@@ -41,6 +39,7 @@ import { useApplication } from "../../lib/reactive/context.ts";
 import { projectRuntimeConfig } from "../../lib/reactive/domain-capabilities.ts";
 import { useGatewayPage } from "../../lib/reactive/gateway-page.ts";
 import { t, registerEnglishCatalog } from "../../lib/reactive/i18n.ts";
+import { createTimeout } from "../../lib/reactive/timers.ts";
 import { showToast } from "../../lib/toast.ts";
 import { CloudEnvironmentsAdminRequired } from "./cloud-worker-admin-required.tsx";
 import {
@@ -53,8 +52,8 @@ import {
 import { CloudWorkerMachinePool } from "./cloud-worker-machine-pool.tsx";
 import { readCloudWorkerRepositories } from "./cloud-worker-repositories-config.ts";
 import { CloudWorkerRepositoryList } from "./cloud-worker-repository-list.tsx";
-import { CloudWorkerSnapshotPolicy } from "./cloud-worker-snapshot-policy.tsx";
 import "./cloud-worker-environments.css";
+import { CloudWorkerSnapshotPolicy } from "./cloud-worker-snapshot-policy.tsx";
 import {
   CloudWorkerBuildRow,
   CloudWorkerEnvironmentSheet,
@@ -112,8 +111,7 @@ export function CloudWorkerEnvironments(props: { machines: () => JSX.Element }) 
   let refreshAgain = false;
   let activeLoad: object | undefined;
 
-  const polling = makePausableTimer(() => void load(), 10_000);
-  onCleanup(polling.stop);
+  const polling = createTimeout(() => void load(), 10_000);
   let previousInputs: readonly [string | null | undefined, boolean] | undefined;
 
   let activeConfirmation: AbortController | null = null;

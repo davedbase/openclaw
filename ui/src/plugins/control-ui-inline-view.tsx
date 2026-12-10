@@ -1,9 +1,12 @@
-import { makeIntersectionObserver } from "@solid-primitives/intersection-observer";
-import { createResizeObserver } from "@solid-primitives/resize-observer";
-import { createEffect, createMemo, createSignal, lazy, Show, useContext } from "solid-js";
+import { createMemo, createSignal, lazy, Show, useContext } from "solid-js";
 import type { PluginInlineViewBlock } from "../../../src/shared/plugin-inline-view.js";
 import { useOptionalApplication } from "../lib/reactive/context.ts";
 import { t } from "../lib/reactive/i18n.ts";
+import {
+  createPooledObserver,
+  observeIntersection,
+  observeResize,
+} from "../lib/reactive/observers.ts";
 import { sharedPluginsProjection } from "../lib/reactive/shared-application-projections.ts";
 import { ContentPresentation } from "../lib/solid/presentation.ts";
 import { CustomPluginUiDisabled } from "./control-ui-disabled.solid.tsx";
@@ -30,30 +33,28 @@ export function PluginInlineView(props: {
 }) {
   const app = useOptionalApplication();
   const runtime = app?.plugins ? sharedPluginsProjection(app.plugins) : undefined;
+  const [near, setNear] = createSignal(false);
   const [height, setHeight] = createSignal(160);
   const contentPresented = useContext(ContentPresentation);
   // Retained rows can hide and resume without changing their prepared props.
   const active = () => near() && props.presented !== false && contentPresented();
-  const [root, setRoot] = createSignal<HTMLDivElement>();
-  // Scrolling can queue offscreen and onscreen entries; the last delivery wins.
-  const [near, setNear] = createSignal(false);
-  const { add, remove } = makeIntersectionObserver(
-    [],
+  let root!: HTMLDivElement;
+  createPooledObserver(
+    () => [root],
+    observeIntersection,
+    // Scrolling can queue offscreen and onscreen entries in one native delivery.
     (entries) => setNear(entries.at(-1)?.isIntersecting === true),
     { rootMargin: "400px 0px" },
   );
-  createEffect(root, (target) => {
-    if (!target) {
-      return undefined;
-    }
-    add(target);
-    return () => remove(target);
-  });
-  createResizeObserver(root, (rect) => {
-    if (active() && rect.height > 0) {
-      setHeight(rect.height);
-    }
-  });
+  createPooledObserver(
+    () => [root],
+    observeResize,
+    ([entry]) => {
+      if (active() && entry && entry.contentRect.height > 0) {
+        setHeight(entry.contentRect.height);
+      }
+    },
+  );
   const nativeTemplate = () =>
     props.block.pluginId === "openclaw" &&
     props.block.viewId === "template-review" &&
@@ -85,7 +86,9 @@ export function PluginInlineView(props: {
       role="group"
       aria-label={props.block.summary}
       data-plugin-inline-view={props.block.toolCallId}
-      ref={setRoot}
+      ref={(element) => {
+        root = element;
+      }}
       style={{ "min-height": active() ? undefined : height() + "px" }}
     >
       <Show when={active()}>

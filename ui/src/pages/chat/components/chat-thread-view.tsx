@@ -1,15 +1,5 @@
-import { makePausableTimer } from "@solid-primitives/timer";
 import type { JSX } from "@solidjs/web";
-import {
-  Loading,
-  Show,
-  lazy,
-  createMemo,
-  createSignal,
-  onCleanup,
-  onSettled,
-  useContext,
-} from "solid-js";
+import { Loading, Show, lazy, createMemo, createSignal, onSettled, useContext } from "solid-js";
 import { routeIdFromPath } from "../../../app-route-paths.ts";
 import { handleMarkdownCodeBlockClick } from "../../../components/markdown-code-blocks.ts";
 import {
@@ -39,6 +29,7 @@ import { registerEnglishCatalog, t } from "../../../lib/reactive/i18n.ts";
 import { listen } from "../../../lib/reactive/listener.ts";
 import { createParkedProjection } from "../../../lib/reactive/parked-projection.ts";
 import { projectOwner, projectSource } from "../../../lib/reactive/projection.ts";
+import { createTimeout } from "../../../lib/reactive/timers.ts";
 import { TemplateCreatorReview } from "../../templates/creator-review.tsx";
 import {
   hasAutomationActivity,
@@ -72,8 +63,8 @@ import { resolveTranscriptAvatarPlacement } from "./chat-transcript-identity.ts"
 import { projectChatTranscript } from "./chat-transcript-projection.ts";
 import type { TranscriptHeader } from "./chat-transcript-session.ts";
 import { resolveAssistantDisplayAvatar } from "./chat-welcome.ts";
-import { WIDGET_COMMENT_INTENT, type WidgetCommentIntent } from "./widget-comment-intent.ts";
 import "../../../styles/chat/selection-annotations.css";
+import { WIDGET_COMMENT_INTENT, type WidgetCommentIntent } from "./widget-comment-intent.ts";
 
 registerEnglishCatalog(registerChatSessionEnglish);
 
@@ -161,12 +152,11 @@ export function ChatThread(input: ChatThreadInput) {
     { loadingValue: undefined },
   );
   const isPresented = usePanePresentation(() => input.props.transcriptVisible ?? true);
-  const reveal = makePausableTimer(() => {
+  const reveal = createTimeout(() => {
     if (isPresented()) {
       setReady(true);
     }
   }, 0);
-  onCleanup(reveal.stop);
   return (
     <div class="chat-thread-viewport" ref={[elementRef(input.props.onScrollPortRef)]}>
       <Show when={ready() || isPresented()}>

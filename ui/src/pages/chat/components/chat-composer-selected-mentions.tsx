@@ -1,12 +1,12 @@
 import { makeEventListener } from "@solid-primitives/event-listener";
-import { createResizeObserver } from "@solid-primitives/resize-observer";
-import { createEffect, createMemo, createSignal, For, Show, type Accessor } from "solid-js";
+import { createMemo, createSignal, For, Show, type Accessor } from "solid-js";
 import { IconButton } from "../../../components/solid/icon-button.tsx";
 import { Icon } from "../../../components/solid/icon.tsx";
 import { registerChatComposerEnglish } from "../../../i18n/locales/en-chat-composer.ts";
 import type { HumanMention } from "../../../lib/chat/chat-types.ts";
 import { elementRef } from "../../../lib/reactive/element-ref.ts";
 import { registerEnglishCatalog, t } from "../../../lib/reactive/i18n.ts";
+import { createPooledObserver, observeResize } from "../../../lib/reactive/observers.ts";
 import { ChatAuthorAvatar } from "./chat-author-avatar.ts";
 import "../../../styles/chat/composer-context-strip.css";
 import { ComposerContent } from "./chat-composer-content.tsx";
@@ -64,9 +64,15 @@ function mentionOverflow(
       .join(", ");
     people[0]!.style.maxWidth = `${Math.max(0, available - (more.hidden ? 0 : moreWidth + gap))}px`;
   };
-  createResizeObserver(observed, () => sync());
-  // Upstream drops same-size deliveries; recipient changes still need a committed-row read.
-  createEffect(readPeople, () => sync());
+  // Re-observe after recipient changes; native resize delivery sees committed keyed rows.
+  createPooledObserver(
+    () => {
+      readPeople();
+      return [observed()];
+    },
+    observeResize,
+    sync,
+  );
   if (document.fonts) {
     makeEventListener(document.fonts, "loadingdone", sync);
   }

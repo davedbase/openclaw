@@ -1,15 +1,13 @@
-import { makePausableTimer } from "@solid-primitives/timer";
-import { onCleanup } from "solid-js";
 import { nextSessionSnoozeWakeAt } from "../sessions/session-snooze.ts";
+import { createTimeout } from "./timers.ts";
 
 /** A mounted roster owns one wake timer, independent of other surfaces or pagination. */
 export function createSessionSnoozeWake(invalidate: () => void) {
   let armed: number | null = null;
-  const timer = makePausableTimer(() => {
+  const timer = createTimeout(() => {
     armed = null;
     invalidate();
   }, 0);
-  onCleanup(timer.stop);
   return (rows: Parameters<typeof nextSessionSnoozeWakeAt>[0], now = Date.now()) => {
     const next = nextSessionSnoozeWakeAt(rows, now);
     if (next === armed) {

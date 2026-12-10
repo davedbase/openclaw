@@ -1,5 +1,4 @@
-import { makePausableTimer } from "@solid-primitives/timer";
-import { For, Show, createMemo, createSignal, onCleanup, onSettled } from "solid-js";
+import { For, Show, createMemo, createSignal, onSettled } from "solid-js";
 import {
   buildContextBudgetCategories,
   buildDeferredContextGroups,
@@ -17,6 +16,7 @@ import { formatCompactTokenCount } from "../../../lib/format.ts";
 import { elementRef } from "../../../lib/reactive/element-ref.ts";
 import { registerEnglishCatalog, t } from "../../../lib/reactive/i18n.ts";
 import { createParkedProjection } from "../../../lib/reactive/parked-projection.ts";
+import { createTimeout } from "../../../lib/reactive/timers.ts";
 import { defineSolidBridge, type SolidBridgeElement } from "../../../lib/solid-bridge.ts";
 import { contextGrowthSteps, type ContextGrowthStep } from "../chat-context-growth.ts";
 import { getContextNoticeViewModel } from "./chat-composer-context-model.ts";
@@ -27,8 +27,8 @@ import {
   contextGroupLabelKeys,
 } from "./chat-context-report.tsx";
 import type { ChatDetailsProps } from "./chat-details-types.ts";
-import { commandPreview, resolveToolRowVerb } from "./chat-tool-row-presentation.ts";
 import "../../../styles/chat/context-breakdown.css";
+import { commandPreview, resolveToolRowVerb } from "./chat-tool-row-presentation.ts";
 
 registerEnglishCatalog(registerChatSessionOptionalEnglish);
 
@@ -230,11 +230,10 @@ function ContextInspector(props: {
   const [highlight, setHighlight] = createSignal<string | null>(null);
   let pendingHighlight: string | null = null;
   let activeHighlight: string | null = null;
-  const highlightTimer = makePausableTimer(() => {
+  const highlightTimer = createTimeout(() => {
     activeHighlight = pendingHighlight;
     setHighlight(pendingHighlight);
   }, 0);
-  onCleanup(highlightTimer.stop);
   const point = (id: string | null) => {
     pendingHighlight = id;
     highlightTimer.stop();

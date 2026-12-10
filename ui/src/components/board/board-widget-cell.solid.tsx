@@ -1,4 +1,3 @@
-import { makeIntersectionObserver } from "@solid-primitives/intersection-observer";
 import { createErrorBoundary } from "@solidjs/signals";
 import type { JSX as SolidJSX } from "@solidjs/web";
 import {
@@ -26,6 +25,7 @@ import { formatUiError } from "../../lib/format-error.ts";
 import { projectGateway } from "../../lib/reactive/application.ts";
 import { useOptionalApplication } from "../../lib/reactive/context.ts";
 import { registerEnglishCatalog, t } from "../../lib/reactive/i18n.ts";
+import { createPooledObserver, observeIntersection } from "../../lib/reactive/observers.ts";
 import { projectOwner } from "../../lib/reactive/projection.ts";
 import { sharedPluginsProjection } from "../../lib/reactive/shared-application-projections.ts";
 import { defineSolidBridge, type SolidBridgeElement } from "../../lib/solid-bridge.ts";
@@ -198,24 +198,15 @@ function BoardWidgetCellContent(
   // Fixed reports reserve their full height. Keep their shells ready for scroll,
   // but admit heavy report content only nearby and retain it across tab switches.
   // Observe the card because the display:contents host has no intersection box.
-  const reportObserver = makeIntersectionObserver(
-    [],
+  createPooledObserver(
+    () => (fixedReport() && !reportEntered() ? [widgetRoot()] : []),
+    observeIntersection,
     (entries) => {
       if (entries.some((entry) => entry.isIntersecting)) {
         setReportEntered(true);
       }
     },
     { rootMargin: "300px" },
-  );
-  createEffect(
-    () => (fixedReport() && !reportEntered() ? widgetRoot() : undefined),
-    (target) => {
-      if (!target) {
-        return undefined;
-      }
-      reportObserver.add(target);
-      return () => reportObserver.remove(target);
-    },
   );
 
   function runAction(run: () => Promise<void>, failureMessage?: string) {

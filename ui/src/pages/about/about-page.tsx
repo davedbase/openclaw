@@ -1,11 +1,11 @@
-import { makePausableTimer } from "@solid-primitives/timer";
-import { createMemo, createSignal, onCleanup } from "solid-js";
+import { createMemo, createSignal } from "solid-js";
 import { CONTROL_UI_BUILD_INFO } from "../../build-info.ts";
 import { SettingsPageHeader } from "../../components/solid/settings-ui.tsx";
 import { SettingsWorkspace } from "../../components/solid/settings-workspace.tsx";
 import { projectGateway } from "../../lib/reactive/application.ts";
 import { useApplication } from "../../lib/reactive/context.ts";
 import { t } from "../../lib/reactive/i18n.ts";
+import { createTimeout } from "../../lib/reactive/timers.ts";
 import { AboutView } from "./view.tsx";
 
 declare module "@solidjs/web" {
@@ -23,8 +23,7 @@ export function AboutPage() {
   const context = useApplication();
   const gateway = createMemo(() => projectGateway(context.gateway));
   const [clawdWaving, setClawdWaving] = createSignal(false);
-  const waveReset = makePausableTimer(() => setClawdWaving(false), CLAWD_WAVE_MS);
-  onCleanup(waveReset.stop);
+  const waveReset = createTimeout(() => setClawdWaving(false), CLAWD_WAVE_MS);
 
   function pokeClawd() {
     if (clawdWaving()) {

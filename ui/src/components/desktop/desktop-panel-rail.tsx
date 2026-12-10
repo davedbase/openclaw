@@ -1,10 +1,10 @@
 import type { WorkerDesktopAppId } from "@openclaw/gateway-protocol";
-import { createResizeObserver } from "@solid-primitives/resize-observer";
 import type { JSX } from "@solidjs/web";
-import { For, Show, createEffect, createMemo, createSignal, createUniqueId } from "solid-js";
+import { For, Show, createMemo, createSignal, createUniqueId, onSettled } from "solid-js";
 import { registerDesktopEnglish } from "../../i18n/locales/en-desktop.ts";
 import { t, registerEnglishCatalog } from "../../lib/reactive/i18n.ts";
 import { createLayoutMeasurement } from "../../lib/reactive/layout-measurement.ts";
+import { createPooledObserver, observeResize } from "../../lib/reactive/observers.ts";
 import { Icon } from "../solid/icon.tsx";
 import { Menu, type MenuEntry, type MenuItem } from "../solid/menu.tsx";
 import { StrokeIcon } from "../solid/stroke-icon.tsx";
@@ -117,21 +117,20 @@ export function DesktopConnectionRail(
     additionalModes: axisModes(),
     icons: !mobile(),
   }));
-  const [rail, setRail] = createSignal<HTMLDivElement>();
+  let rail!: HTMLDivElement;
   let inlineWindow!: HTMLDivElement;
   const [windowInOverflow, setWindowInOverflow] = createSignal(false);
   const measureWindowActions = () => {
     // Read the CSS-selected presentation so hidden groups leave Menu's item graph.
     setWindowInOverflow(getComputedStyle(inlineWindow).display === "none");
   };
-  const measured = () => !props.recovery || mobile();
-  createResizeObserver(
-    () => (measured() ? rail() : undefined),
-    () => measureWindowActions(),
+  createPooledObserver(
+    () => (!props.recovery || mobile() ? [rail] : []),
+    observeResize,
+    measureWindowActions,
   );
-  // Upstream drops same-size deliveries; leaving recovery still needs a fresh read.
-  createEffect(measured, (on: boolean) => {
-    if (on) {
+  onSettled(() => {
+    if (!props.recovery || mobile()) {
       measureWindowActions();
     }
   });
@@ -260,7 +259,9 @@ export function DesktopConnectionRail(
   };
   return (
     <div
-      ref={setRail}
+      ref={(node) => {
+        rail = node;
+      }}
       class={[
         "desktop-connection-rail",
         { "desktop-connection-rail--mobile": mobile(), "session-panel-rail": !mobile() },

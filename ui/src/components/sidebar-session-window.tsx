@@ -1,6 +1,6 @@
-import { createEffect, createMemo, createSignal, onSettled, useContext } from "solid-js";
+import { createMemo, createSignal, onSettled, useContext } from "solid-js";
 import { createLayoutMeasurement } from "../lib/reactive/layout-measurement.ts";
-import { observeResize } from "../lib/reactive/observers.ts";
+import { createPooledObserver, observeResize } from "../lib/reactive/observers.ts";
 import { createPendingFocus } from "../lib/reactive/pending-focus.ts";
 import type { SessionListHost } from "./app-sidebar-session-render-types.ts";
 import { visibleSessionChildren, type SidebarRecentSession } from "./app-sidebar-session-types.ts";
@@ -233,39 +233,33 @@ export function createSidebarSessionWindow(
       ],
     },
   );
-  // One pooled observer serves every mounted row.
-  createEffect(
+  createPooledObserver(
     () => {
       mountRevision();
       return [...mounted.values()];
     },
-    (rowElements) =>
-      rowElements.length
-        ? observeResize(rowElements, (entries) => {
-            let changed = false;
-            // Resize delivery supplies geometry; never force a layout for each row.
-            for (const entry of entries) {
-              const key = entry.target.getAttribute("data-session-window-key");
-              const input = current.find((item) => item.row.key === key);
-              if (!input || !key) {
-                continue;
-              }
-              const height = entry.borderBoxSize[0]?.blockSize ?? entry.contentRect.height;
-              const previous = measured.get(key);
-              if (
-                height > 0 &&
-                (previous?.signature !== input.signature || previous.height !== height)
-              ) {
-                measured.set(key, { signature: input.signature, height });
-                changed = true;
-              }
-            }
-            if (changed) {
-              // Publish parent geometry outside the row's ResizeObserver delivery.
-              scheduleMeasurement();
-            }
-          })
-        : undefined,
+    observeResize,
+    (entries) => {
+      let changed = false;
+      // Resize delivery supplies geometry; never force a layout for each row.
+      for (const entry of entries) {
+        const key = entry.target.getAttribute("data-session-window-key");
+        const input = current.find((item) => item.row.key === key);
+        if (!input || !key) {
+          continue;
+        }
+        const height = entry.borderBoxSize[0]?.blockSize ?? entry.contentRect.height;
+        const previous = measured.get(key);
+        if (height > 0 && (previous?.signature !== input.signature || previous.height !== height)) {
+          measured.set(key, { signature: input.signature, height });
+          changed = true;
+        }
+      }
+      if (changed) {
+        // Publish parent geometry outside the row's ResizeObserver delivery.
+        scheduleMeasurement();
+      }
+    },
   );
   onSettled(() =>
     scroll.subscribeScroll(() => {

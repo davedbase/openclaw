@@ -1,15 +1,16 @@
-import { createPolled, makePausableTimer } from "@solid-primitives/timer";
+import { createPolled } from "@solid-primitives/timer";
 import type { JSX } from "@solidjs/web";
-import { createEffect, createMemo, createSignal, onCleanup, Show } from "solid-js";
+import { createMemo, createSignal, Show } from "solid-js";
 import type { WizardStep } from "../api/types.ts";
 import { formatUiExternalText } from "../lib/format-error.ts";
 import { t } from "../lib/reactive/i18n.ts";
 import { ModelProviderIcon } from "../lib/reactive/provider-presentation.tsx";
+import { createTimeout } from "../lib/reactive/timers.ts";
 import { handleCopyButton } from "./copy-button-state.ts";
 import { resolveProviderIconName } from "./provider-icon-data.ts";
 import { Icon } from "./solid/icon.tsx";
-import { InlineAlert } from "./solid/inline-alert.tsx";
 import "../styles/wizard-step-controls.css";
+import { InlineAlert } from "./solid/inline-alert.tsx";
 import { ProviderFallbackIcon } from "./solid/provider-icon.tsx";
 
 /** After this long without a callback, the tab most likely opened in another browser or profile. */
@@ -151,17 +152,9 @@ export function ModelSetupSignIn(props: {
   const code = createMemo(() => props.step?.deviceCode);
   const provider = () => props.providerLabel || t("modelSetup.wizard.signInPage");
   const [slow, setSlow] = createSignal(false);
-  const slowTimer = makePausableTimer(() => setSlow(true), SIGN_IN_SLOW_MS);
-  onCleanup(slowTimer.stop);
-  createEffect(
-    () => !preparing(),
-    (armed) => {
-      if (!armed) {
-        return undefined;
-      }
-      slowTimer.start();
-      return slowTimer.stop;
-    },
+  createTimeout(
+    () => setSlow(true),
+    () => (preparing() ? undefined : SIGN_IN_SLOW_MS),
   );
   // Progress updates that repeat the same lifetime keep the original deadline.
   const expiresInMinutes = createMemo(() => props.step?.deviceCode?.expiresInMinutes);

@@ -1,5 +1,4 @@
 import "../styles/sidebar-attention-floating.css";
-import { makePausableTimer } from "@solid-primitives/timer";
 import { getObserver } from "@solidjs/signals";
 import type { JSX } from "@solidjs/web";
 import {
@@ -21,6 +20,7 @@ import { i18nRevision } from "../lib/reactive/i18n.ts";
 import { listen } from "../lib/reactive/listener.ts";
 import { createParkedProjection } from "../lib/reactive/parked-projection.ts";
 import { projectOwner, projectSource } from "../lib/reactive/projection.ts";
+import { createTimeout } from "../lib/reactive/timers.ts";
 import { areUiSessionKeysEquivalent } from "../lib/sessions/session-key.ts";
 import { defineSolidBridge, type SolidBridgeElement } from "../lib/solid-bridge.ts";
 import { PluginSurface } from "../plugins/control-ui-view.solid.tsx";
@@ -370,11 +370,10 @@ function AppSidebarContent(
       return snapshotProjection.read().saved;
     },
   });
-  const subtitleRefresh = makePausableTimer(() => {
+  const subtitleRefresh = createTimeout(() => {
     owner.sessionProjection.invalidate();
     owner.invalidate();
   }, 0);
-  onCleanup(subtitleRefresh.stop);
   createEffect(
     () => {
       prepared();

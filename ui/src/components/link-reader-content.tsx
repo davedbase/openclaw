@@ -1,21 +1,12 @@
-import { makeIntersectionObserver } from "@solid-primitives/intersection-observer";
 import type { JSX } from "@solidjs/web";
-import {
-  createMemo,
-  createSignal,
-  createUniqueId,
-  For,
-  onSettled,
-  Repeat,
-  Show,
-  createEffect,
-} from "solid-js";
+import { createMemo, createSignal, createUniqueId, For, onSettled, Repeat, Show } from "solid-js";
 import type { ControlUiLinkReaderDocument } from "../../../src/shared/control-ui-link-reader.js";
 import { registerLinkReaderEnglish } from "../i18n/locales/en-link-reader.ts";
 import { takeGraphemes } from "../lib/graphemes.ts";
 import { cancelLayout, scheduleLayout } from "../lib/layout-frame.ts";
 import { registerEnglishCatalog, t } from "../lib/reactive/i18n.ts";
 import { listen } from "../lib/reactive/listener.ts";
+import { createPooledObserver, observeIntersection } from "../lib/reactive/observers.ts";
 import { ChecksContent } from "./link-reader-checks.tsx";
 import { DateLabel } from "./link-reader-date-label.tsx";
 import { LinkReaderExternalAction } from "./link-reader-external-action.tsx";
@@ -83,35 +74,26 @@ function ListSection(props: {
   onLoad: () => void;
   sectionRef: (element: HTMLElement) => void;
 }) {
-  const [element, setElement] = createSignal<HTMLElement>();
+  let element: HTMLElement | undefined;
   const section = () => (props.kind === "files" ? "files" : "discussion");
   const sectionLabel = () => t("linkReader." + section());
   const loaded = () => props.count !== undefined;
   // File diffs are the heaviest section: they load when the reader reaches them.
-  const pending = () => props.kind === "files" && !loaded() && props.state === "idle";
-  const { add, remove } = makeIntersectionObserver(
-    [],
+  createPooledObserver(
+    () =>
+      props.kind === "files" && !loaded() && props.state === "idle" && element ? [element] : [],
+    observeIntersection,
     (entries) => {
-      if (pending() && entries.some((entry) => entry.isIntersecting)) {
+      if (entries.some((entry) => entry.isIntersecting)) {
         props.onLoad();
       }
     },
     { rootMargin: "120px" },
   );
-  createEffect(
-    () => (pending() ? element() : undefined),
-    (target) => {
-      if (!target) {
-        return undefined;
-      }
-      add(target);
-      return () => remove(target);
-    },
-  );
   return (
     <section
       ref={(node) => {
-        setElement(node);
+        element = node;
         props.sectionRef(node);
       }}
       aria-label={t(props.kind === "files" ? "linkReader.files" : "linkReader.discussion")}

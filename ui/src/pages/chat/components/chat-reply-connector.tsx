@@ -1,5 +1,5 @@
-import { createEffect, onSettled, useContext } from "solid-js";
-import { createSettledTargets, observeResize } from "../../../lib/reactive/observers.ts";
+import { onSettled, useContext } from "solid-js";
+import { createPooledObserver, observeResize } from "../../../lib/reactive/observers.ts";
 import { ContentPresentation } from "../../../lib/solid/presentation.ts";
 
 export type ReplyConnectorElements = {
@@ -37,11 +37,15 @@ export function ReplyConnector(props: { elements: ReplyConnectorElements }) {
     );
   };
   onSettled(draw);
-  createEffect(
-    createSettledTargets(() =>
-      presented() ? [props.elements.group, props.elements.messages] : [],
-    ),
-    (targets) => (targets.length ? observeResize(targets, draw) : undefined),
+  createPooledObserver(
+    () =>
+      presented()
+        ? [props.elements.group, props.elements.messages].filter((target): target is HTMLElement =>
+            Boolean(target),
+          )
+        : [],
+    observeResize,
+    draw,
   );
   return (
     <svg ref={(node) => (element = node)} class="chat-reply-connector" aria-hidden="true">

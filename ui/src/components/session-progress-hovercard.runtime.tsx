@@ -1,8 +1,7 @@
 import "../styles/session-progress-hovercard.css";
 import type { ProgressCard, ProgressCardGetParams } from "@openclaw/gateway-protocol";
-import { makePausableTimer } from "@solid-primitives/timer";
 import { render, spread } from "@solidjs/web";
-import { createMemo, onCleanup, onSettled, runWithOwner, Show } from "solid-js";
+import { createMemo, onSettled, runWithOwner, Show } from "solid-js";
 import type { GatewayBrowserClient } from "../api/gateway.ts";
 import type { ApplicationContext } from "../app/context.ts";
 import { resolveControlUiAvatarAuth } from "../app/control-ui-auth.ts";
@@ -10,6 +9,7 @@ import type { ApplicationGateway } from "../app/gateway.ts";
 import { t } from "../i18n/index.ts";
 import { listen } from "../lib/reactive/listener.ts";
 import { projectSource } from "../lib/reactive/projection.ts";
+import { createTimeout } from "../lib/reactive/timers.ts";
 import {
   sessionProgressCardsForGateway,
   type SessionProgressCardStore,
@@ -102,10 +102,9 @@ function createSessionProgressHovercard(
   let open = false;
   let delayed = true;
   let animateNextOpen = true;
-  const skipDelay = makePausableTimer(() => {
+  const skipDelay = createTimeout(() => {
     delayed = true;
   }, SKIP_DELAY_MS);
-  onCleanup(skipDelay.stop);
   let lastProgressCard: ProgressCard | null = null;
   let gatewaySnapshotRevision = 0;
   let renderedRevision: string | null = null;

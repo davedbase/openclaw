@@ -1,15 +1,4 @@
-import { makePausableTimer } from "@solid-primitives/timer";
-import {
-  createEffect,
-  createMemo,
-  createSignal,
-  For,
-  Match,
-  onCleanup,
-  onSettled,
-  Show,
-  Switch,
-} from "solid-js";
+import { createMemo, createSignal, For, Match, onSettled, Show, Switch } from "solid-js";
 import { pathForRoute } from "../app-route-paths.ts";
 import type { ApplicationContext } from "../app/context-types.ts";
 import type { ExecApprovalDecision } from "../app/exec-approval.ts";
@@ -30,12 +19,13 @@ import {
   sharedAgentsProjection,
   sharedSessionsRevision,
 } from "../lib/reactive/shared-application-projections.ts";
+import { createTimeout } from "../lib/reactive/timers.ts";
 import { showToast } from "../lib/toast.ts";
 import { createApprovalDecisionPresentation } from "./approval-decision-presentation.ts";
 import { registerModalSurface } from "./overlay-registry.ts";
-import { CUSTODIAN_PANEL_TOGGLE_EVENT } from "./panel-toggle-contract.ts";
 import "../styles/sidebar-menus.css";
 import "../styles/sidebar-issues.css";
+import { CUSTODIAN_PANEL_TOGGLE_EVENT } from "./panel-toggle-contract.ts";
 import type { SidebarAttentionDismissal } from "./sidebar-attention-dismissals.ts";
 import {
   sidebarInboxEntryMatchesTab,
@@ -48,8 +38,8 @@ import {
   type SidebarAttentionFocus,
   type SidebarAttentionFocusKind,
 } from "./sidebar-attention-focus.ts";
-import { SidebarAttentionStoreOwner } from "./sidebar-attention-store.ts";
 import "../styles/hub-tabs.css";
+import { SidebarAttentionStoreOwner } from "./sidebar-attention-store.ts";
 import { createSidebarMentionExit, inboxEntryIdentity } from "./sidebar-inbox-rows.ts";
 import {
   renderSidebarApprovalItem as SidebarApprovalItem,
@@ -61,8 +51,8 @@ import { ISSUE_TABS, type IssueTab } from "./sidebar-issues-tabs.ts";
 import { renderSidebarOutboxItem as SidebarOutboxItem } from "./sidebar-outbox-item.tsx";
 import { HubTabs } from "./solid/hub-tabs.tsx";
 import { Icon } from "./solid/icon.tsx";
-import { Menu, type MenuItem } from "./solid/menu.tsx";
 import "./menu-surface.ts";
+import { Menu, type MenuItem } from "./solid/menu.tsx";
 
 registerEnglishCatalog(registerSidebarAttentionEnglish);
 export type SidebarAttentionPanelPosition = { left: number } & (
@@ -477,15 +467,10 @@ export function SidebarAttentionPanel(
     mentionsLoading();
     return false;
   });
-  const loadingTimer = makePausableTimer(() => setLoadingDue(true), 300);
-  onCleanup(loadingTimer.stop);
-  createEffect(mentionsLoading, (loading) => {
-    if (!loading) {
-      return undefined;
-    }
-    loadingTimer.start();
-    return loadingTimer.stop;
-  });
+  createTimeout(
+    () => setLoadingDue(true),
+    () => (mentionsLoading() ? 300 : undefined),
+  );
   const showMentionStatus = createMemo(
     () =>
       mentionsShown() &&

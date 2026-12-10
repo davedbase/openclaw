@@ -1,6 +1,6 @@
 /// <reference lib="es2024.collection" />
 
-import { createMemo, createSignal, onSettled } from "solid-js";
+import { createEffect, createMemo, createSignal, onSettled } from "solid-js";
 
 type ObserverTargets = readonly Element[];
 
@@ -193,5 +193,22 @@ export function createSettledTargets<T extends Element>(
   });
   return createMemo(() =>
     mounted() ? targets().filter((target): target is T => Boolean(target)) : [],
+  );
+}
+
+/**
+ * Hold one pooled subscription (`observeResize` or `observeIntersection`) for the settled
+ * targets; a target change replaces it and owner disposal releases it. Upstream
+ * `createResizeObserver` drops same-size entries and delivers per element, and the
+ * upstream intersection primitives take no reactive targets with a callback.
+ */
+export function createPooledObserver<C, O>(
+  targets: () => readonly (Element | null | undefined)[],
+  observe: (elements: ObserverTargets, callback: C, options?: O) => () => void,
+  callback: C,
+  options?: O,
+): void {
+  createEffect(createSettledTargets(targets), (current) =>
+    current.length ? observe(current, callback, options) : undefined,
   );
 }

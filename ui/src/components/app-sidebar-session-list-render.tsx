@@ -1,7 +1,5 @@
-import { makeIntersectionObserver } from "@solid-primitives/intersection-observer";
-import { makePausableTimer } from "@solid-primitives/timer";
 import type { JSX } from "@solidjs/web";
-import { createEffect, createMemo, createSignal, For, onCleanup, Show } from "solid-js";
+import { createMemo, createSignal, For, Show } from "solid-js";
 import { readPresenceEntries, resolveCurrentSelfUser } from "../app/user-profile.ts";
 import {
   presenceViewerActivity,
@@ -9,6 +7,8 @@ import {
   projectPresenceViewers,
 } from "../lib/presence-users.ts";
 import { t } from "../lib/reactive/i18n.ts";
+import { createPooledObserver, observeIntersection } from "../lib/reactive/observers.ts";
+import { createTimeout } from "../lib/reactive/timers.ts";
 import { readVisibleTime } from "../lib/reactive/visible-clock.ts";
 import { nextSessionSnoozeWakeAt } from "../lib/sessions/session-snooze.ts";
 import type { SessionCatalogGroupsRenderer } from "./app-sidebar-session-catalog-render.tsx";
@@ -40,23 +40,20 @@ function RosterLoadMore(props: {
   // so they keep the explicit button. The flat list mostly appends; when
   // Created order or catalog sections put a page above the fold, this still
   // loads at most one page per entry into view.
-  const { add, remove } = makeIntersectionObserver([], (entries) => {
-    const host = props.host;
-    if (
-      entries.at(-1)?.isIntersecting &&
-      host.effectiveSessionsGrouping() === "none" &&
-      host.effectiveSessionSortMode() !== "people"
-    ) {
-      void host.loadMoreSidebarSessions();
-    }
-  });
-  createEffect(button, (target) => {
-    if (!target) {
-      return undefined;
-    }
-    add(target);
-    return () => remove(target);
-  });
+  createPooledObserver(
+    () => [button()],
+    observeIntersection,
+    (entries: IntersectionObserverEntry[]) => {
+      const host = props.host;
+      if (
+        entries.at(-1)?.isIntersecting &&
+        host.effectiveSessionsGrouping() === "none" &&
+        host.effectiveSessionSortMode() !== "people"
+      ) {
+        void host.loadMoreSidebarSessions();
+      }
+    },
+  );
   return (
     <Show when={props.hasMore}>
       <div class="sidebar-session-pagination sidebar-session-pagination--roster">
@@ -173,40 +170,33 @@ function PinnedSessionSection(params: { host: SidebarSessionListHost }) {
   // A filtered window (e.g. Archived) can omit a saved active row obtained by describe.
   // Wake the same list for fresh Gateway time; never unhide it on the device clock.
   // A failed wake read retries like the list's own snooze cutoff.
-  const wakeTimer = makePausableTimer(() => params.host.sessionData.wakeSidebarSessions(), 0);
-  onCleanup(wakeTimer.stop);
-  const wakeDelay = createMemo(() => {
-    const { result, at } = sampled();
-    if (!result) {
-      return undefined;
-    }
-    const zone = params.host.reconciledSidebarZone();
-    const listed = new Set(result.sessions.map((row) => row.key));
-    const outside = zone.entries.flatMap((entry) => {
-      const row =
-        entry.type === "session" &&
-        !entry.rail &&
-        !listed.has(entry.key) &&
-        zone.sessionRows.get(entry.key);
-      return row && !row.archived ? [row] : [];
-    });
-    const wake = nextSessionSnoozeWakeAt(outside, result.ts);
-    if (
-      wake === null ||
-      (result.activityExpiresAt !== undefined && result.activityExpiresAt + 1 <= wake)
-    ) {
-      return undefined;
-    }
-    return Math.min(2_147_483_647, Math.max(0, wake - result.ts - (performance.now() - at)));
-  });
-  createEffect(wakeDelay, (delay) => {
-    if (delay === undefined) {
-      return undefined;
-    }
-    wakeTimer.setDelay(delay);
-    wakeTimer.start();
-    return wakeTimer.stop;
-  });
+  createTimeout(
+    () => params.host.sessionData.wakeSidebarSessions(),
+    () => {
+      const { result, at } = sampled();
+      if (!result) {
+        return undefined;
+      }
+      const zone = params.host.reconciledSidebarZone();
+      const listed = new Set(result.sessions.map((row) => row.key));
+      const outside = zone.entries.flatMap((entry) => {
+        const row =
+          entry.type === "session" &&
+          !entry.rail &&
+          !listed.has(entry.key) &&
+          zone.sessionRows.get(entry.key);
+        return row && !row.archived ? [row] : [];
+      });
+      const wake = nextSessionSnoozeWakeAt(outside, result.ts);
+      if (
+        wake === null ||
+        (result.activityExpiresAt !== undefined && result.activityExpiresAt + 1 <= wake)
+      ) {
+        return undefined;
+      }
+      return Math.min(2_147_483_647, Math.max(0, wake - result.ts - (performance.now() - at)));
+    },
+  );
   const section = createMemo((): RenderableSessionSection | undefined => {
     const host = params.host;
     const zone = host.reconciledSidebarZone();

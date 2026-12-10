@@ -1,6 +1,6 @@
 import { makeEventListener } from "@solid-primitives/event-listener";
-import { createEffect, onSettled } from "solid-js";
-import { createSettledTargets, observeResize } from "../../../lib/reactive/observers.ts";
+import { onSettled } from "solid-js";
+import { createPooledObserver, observeResize } from "../../../lib/reactive/observers.ts";
 import { findMessageDisclosureLine, type MessageTextRect } from "./chat-message-disclosure.ts";
 
 // Character length owns normal disclosure; this high line cap only bounds newline-heavy prompts.
@@ -61,13 +61,14 @@ export function messageOverflowRef(
       scheduleOverflowMeasurement(measurement);
     }
   };
-  createEffect(
-    createSettledTargets(() => {
+  createPooledObserver(
+    () => {
       const { connected } = readOptions();
       const { text } = getNodes();
       return connected && current ? [current, text] : [];
-    }),
-    (targets) => (targets.length ? observeResize(targets, update) : undefined),
+    },
+    observeResize,
+    update,
   );
   if (document.fonts) {
     // Font metrics can change without resizing tightly spaced retained text.

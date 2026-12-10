@@ -1,4 +1,3 @@
-import { makePausableTimer } from "@solid-primitives/timer";
 import {
   createMemo,
   createSignal,
@@ -9,18 +8,18 @@ import {
   onSettled,
   Repeat,
   Show,
-  onCleanup,
 } from "solid-js";
 import type { ApplicationContext } from "../app/context.ts";
 import { registerTemplatesEnglish } from "../i18n/locales/en-templates.ts";
 import { ApplicationProvider } from "../lib/reactive/context.ts";
 import { registerEnglishCatalog, t } from "../lib/reactive/i18n.ts";
 import { listen } from "../lib/reactive/listener.ts";
+import { createTimeout } from "../lib/reactive/timers.ts";
 import { TemplateArtwork } from "../pages/agents-home/template-artwork.tsx";
 import { readTemplateReferenceEntry } from "../pages/agents-home/templates-catalog-client.ts";
 import { Popover } from "./solid/popover.tsx";
-import type { TemplateReference, TemplateReferenceSource } from "./template-reference-surface.tsx";
 import "../styles/templates-catalog.css";
+import type { TemplateReference, TemplateReferenceSource } from "./template-reference-surface.tsx";
 
 registerEnglishCatalog(registerTemplatesEnglish);
 const TemplateDialog = lazy(() => import("../pages/agents-home/templates-catalog-dialog.tsx"), {
@@ -67,12 +66,11 @@ function ScopedTemplateReferenceView(props: {
     }
   });
   const preview = () => (props.intent.type === "click" ? props.intent : opened());
-  const close = makePausableTimer(() => {
+  const close = createTimeout(() => {
     if (!preview()) {
       props.onDismiss();
     }
   }, 180);
-  onCleanup(close.stop);
   // Hover/leave commands do not replace the card or repeat its catalog read.
   const target = createMemo(() => props.intent, {
     equals: (a, b) =>
