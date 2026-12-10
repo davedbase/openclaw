@@ -1,4 +1,4 @@
-import { createMemo, createSignal, Errored, For, Loading, Show } from "solid-js";
+import { createMemo, createSignal, Errored, For, isPending, Loading, Show } from "solid-js";
 import type { SkillLibraryEntry } from "../../../../packages/gateway-protocol/src/index.ts";
 import type { SkillStatusEntry } from "../../api/types.ts";
 import {
@@ -232,9 +232,15 @@ export function SkillDiscovery(props: SkillsProps) {
   const query = createMemo(() => props.state.clawhubSearchQuery);
   const connected = createMemo(() => props.state.connected);
   const epoch = createMemo(() => props.clawhubSearchEpoch);
-  const pending = () => props.clawhubSearching;
   const [scope, setScope] = createSignal<"all" | "installed">("all");
   const [attempt, setAttempt] = createSignal(0);
+  // isPending reports a search ahead of a frame that other page reads still hold, but it
+  // suspends for a retry of a first search that never had a value; that retry reads the
+  // owner's searching fact instead.
+  const pending = createMemo(
+    () => (attempt() ? props.clawhubSearching : isPending(props.readClawHubSearch)),
+    { loadingValue: true },
+  );
   const category = createMemo(() => props.state.clawhubCategory);
   // The retained list does not change when a detail read publishes to the page snapshot.
   const results = createMemo(() => props.state.clawhubSearchResults);
