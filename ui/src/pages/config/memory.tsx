@@ -217,7 +217,7 @@ function EngineSection(props: MemoryViewProps) {
   );
   const blocked = () =>
     props.engineDisabled || (props.catalog.kind === "ready" && !props.catalog.mutationAllowed);
-  const available = () => engineOptions().length > 0;
+  const available = createMemo(() => engineOptions().length > 0);
   const options = () => [
     ...engineOptions().map((option) => ({
       value: option.id,
