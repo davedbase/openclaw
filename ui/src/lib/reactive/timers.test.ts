@@ -8,9 +8,9 @@ afterEach(() => vi.useRealTimers());
 it("re-arms a reactive deadline from its full delay, keeps it across equal refreshes, and stops", () => {
   const callback = vi.fn();
   const [source, setSource] = createSignal<{ delay?: number }>({ delay: 100 });
-  const dispose = createRoot((dispose) => {
+  const dispose = createRoot((disposeRoot) => {
     createTimeout(callback, () => source().delay);
-    return dispose;
+    return disposeRoot;
   });
   onTestFinished(dispose);
   flush();
@@ -41,9 +41,9 @@ it("re-arms a reactive deadline from its full delay, keeps it across equal refre
 
 it("stops an imperatively started timer when its owner disposes", () => {
   const callback = vi.fn();
-  const { timer, dispose } = createRoot((dispose) => ({
+  const { timer, dispose } = createRoot((disposeRoot) => ({
     timer: createTimeout(callback, 100),
-    dispose,
+    dispose: disposeRoot,
   }));
   timer.start();
   vi.advanceTimersByTime(50);
