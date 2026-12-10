@@ -6,7 +6,7 @@ read_when:
 title: "Web"
 ---
 
-The Gateway serves a small **browser Control UI** (Vite + Lit) from the same port as the Gateway WebSocket:
+The Gateway serves a small **browser Control UI** (Vite + Solid) from the same port as the Gateway WebSocket:
 
 - default: `http://<host>:18789/`
 - with `gateway.tls.enabled: true`: `https://<host>:18789/`
