@@ -1,15 +1,6 @@
 import type { Locator, Page } from "playwright";
 import { expect } from "vitest";
-import {
-  captureControlUiE2eFailureDiagnostics,
-  installControlUiE2ePageDiagnosticRing,
-} from "../test-helpers/control-ui-e2e-diagnostics.ts";
-
-// Existing fixture hook; native rendering no longer has Lit RootParts to instrument.
-export function installNativeWorkspaceLitErrorTrace(page: Page): Promise<void> {
-  installControlUiE2ePageDiagnosticRing(page);
-  return Promise.resolve();
-}
+import { captureControlUiE2eFailureDiagnostics } from "../test-helpers/control-ui-e2e-diagnostics.ts";
 
 export async function captureNativeWorkspaceFailure(page: Page): Promise<void> {
   await captureControlUiE2eFailureDiagnostics(page, {

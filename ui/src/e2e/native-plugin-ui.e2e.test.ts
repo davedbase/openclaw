@@ -4,6 +4,7 @@ import { CONTROL_UI_BOOTSTRAP_CONFIG_PATH } from "../../../src/gateway/control-u
 import { createDeferred } from "../../../test/helpers/promise.js";
 import { createBoardWidget } from "../lib/board/widget.test-support.ts";
 import { selectChatLayoutAction } from "../test-helpers/chat-layout-menu.ts";
+import { installControlUiE2ePageDiagnosticRing } from "../test-helpers/control-ui-e2e-diagnostics.ts";
 import {
   controlUiSessionUrl,
   defaultControlUiFeatureMethods,
@@ -17,7 +18,6 @@ import {
   captureNativeWorkspaceFailure,
   catalog,
   expectComposerFooterLayout,
-  installNativeWorkspaceLitErrorTrace,
   pluginId,
   pluginModule,
   waitForPendingPluginInitializer,
@@ -414,7 +414,7 @@ suite.define(() => {
 
   it("loads without asset grants for auth:none and preserves canonical chat admission and view recovery", async () => {
     await withPluginPage(async ({ page }) => {
-      await installNativeWorkspaceLitErrorTrace(page);
+      installControlUiE2ePageDiagnosticRing(page);
       const sessionKey = "agent:main:main";
       const otherSessionKey = "agent:main:accessory-peer";
       const draft = "Send through the canonical composer";
