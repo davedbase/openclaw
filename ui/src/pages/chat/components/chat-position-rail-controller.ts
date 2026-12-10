@@ -199,6 +199,11 @@ export function createPositionRail(props: PositionRailParams) {
       void refresh(view);
       onSettled(() => {
         refreshingWindow = false;
+        // Chrome's moveBefore scrolls a moved focused marker into view; a window
+        // commit keeps the rail offset its owner chose.
+        if (focusedId && scroller && scroller === scrollElement && !offsetPending) {
+          scroller.scrollTop = viewportOffset;
+        }
         // A virtual window change can move the retained marker out of DOM order.
         // Restore its focus after commit without treating it as new navigation.
         if (
