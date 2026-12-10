@@ -1,9 +1,9 @@
 /* @vitest-environment jsdom */
 
 import { describe, expect, it } from "vitest";
-import { settleLitElement } from "./lit-settle.ts";
+import { settleBridgeElement } from "./settle-bridge.ts";
 
-describe("settleLitElement", () => {
+describe("settleBridgeElement", () => {
   it("keeps draining while updates schedule further updates", async () => {
     let cycles = 0;
     const element = {
@@ -12,7 +12,7 @@ describe("settleLitElement", () => {
       },
     };
 
-    await settleLitElement(element);
+    await settleBridgeElement(element);
 
     // A fixed five-cycle pump would have returned before cycle 7 with work outstanding.
     expect(cycles).toBeGreaterThan(7);
@@ -21,7 +21,7 @@ describe("settleLitElement", () => {
   it("throws instead of hanging when an element never settles", async () => {
     const element = { updateComplete: Promise.resolve(false) };
 
-    await expect(settleLitElement(element)).rejects.toThrow("render loop");
+    await expect(settleBridgeElement(element)).rejects.toThrow("render loop");
   });
 
   it("drains a deep promise chain that only schedules a render at its end", async () => {
@@ -46,7 +46,7 @@ describe("settleLitElement", () => {
       pendingRender = true;
     });
 
-    await settleLitElement(element);
+    await settleBridgeElement(element);
 
     expect(rendered).toBe(true);
   });

@@ -8,7 +8,7 @@ import {
 } from "../test-helpers/app-sidebar.ts";
 import { createTestGatewayClient } from "../test-helpers/gateway-client.ts";
 import { gatewayHelloForMethods } from "../test-helpers/gateway-methods.ts";
-import { settleLitElement } from "../test-helpers/lit-settle.ts";
+import { settleBridgeElement } from "../test-helpers/settle-bridge.ts";
 import { waitForSolid } from "../test-helpers/solid-settle.ts";
 import { getAppSidebarOwner } from "./app-sidebar.tsx";
 import { publishSidebarSessionList } from "./session-data-events.ts";
@@ -44,13 +44,13 @@ it("keeps unrelated publications out of mounted row access and subtitle preparat
       viewport.getBoundingClientRect().bottom,
     );
   });
-  await settleLitElement(sidebar);
+  await settleBridgeElement(sidebar);
   // Measure from a settled window: the virtual list may grow by one row after its
   // first layout pass, which is not work caused by the publications below.
   let mounted = -1;
   await waitForSolid(async () => {
     await new Promise(requestAnimationFrame);
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     const count = sidebar.querySelectorAll("[data-session-key]").length;
     const settled = count === mounted;
     mounted = count;
@@ -97,7 +97,7 @@ it("keeps unrelated publications out of mounted row access and subtitle preparat
     await waitForSolid(() =>
       expect(sidebar.textContent).toContain(index === 0 ? "cosmetic-update" : "Changed other row"),
     );
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(sidebar.querySelector(`[data-session-key="${keys[0]}"]`)).toBe(first);
     expect
       .soft(access)
@@ -113,7 +113,7 @@ it("keeps unrelated publications out of mounted row access and subtitle preparat
   expect(sidebar.textContent).toContain("Changed other row");
   const link = first.querySelector<HTMLAnchorElement>(".sidebar-recent-session__link")!;
   link.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, altKey: true }));
-  await settleLitElement(sidebar);
+  await settleBridgeElement(sidebar);
   expect(sidebar.selectedSessionKeys.has(keys[0]!)).toBe(true);
   expect(first.classList.contains("sidebar-recent-session--selected")).toBe(true);
   sidebar.onNavigate = vi.fn();
@@ -155,12 +155,12 @@ it("keeps unrelated publications out of mounted row access and subtitle preparat
       session: { sharingRole: "owner" },
     }).allowed,
   ).toBe(false);
-  await settleLitElement(sidebar);
+  await settleBridgeElement(sidebar);
   expect(archive().disabled).toBe(true);
   gateway.publish({
     hello: gatewayHelloForMethods(["sessions.patch", "sessions.groups.put"], ["operator.write"]),
   });
   sidebar.sessionsShowPreview = false;
-  await settleLitElement(sidebar);
+  await settleBridgeElement(sidebar);
   expect(currentRow().textContent).not.toContain("Updated preview");
 });

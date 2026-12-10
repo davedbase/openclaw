@@ -16,7 +16,7 @@ import {
 } from "../app-sidebar.ts";
 import { closeArchiveUndoToast } from "../archive-undo-window.ts";
 import { createGatewayRequestMock, createTestGatewayClient } from "../gateway-client.ts";
-import { settleLitElement } from "../lit-settle.ts";
+import { settleBridgeElement } from "../settle-bridge.ts";
 import "../../components/app-sidebar.tsx";
 
 const key = "agent:main:adopted";
@@ -26,7 +26,7 @@ type Sidebar = Awaited<ReturnType<typeof mountSidebar>>["sidebar"];
 async function publish(sidebar: Sidebar, catalogs: ReturnType<typeof catalogPage>["catalogs"]) {
   sidebar.sessionData.sessionCatalogs = catalogs;
   sidebar.sessionData.requestSessionDataUpdate();
-  await settleLitElement(sidebar);
+  await settleBridgeElement(sidebar);
 }
 
 async function fixture(
@@ -222,7 +222,7 @@ describe("AppSidebar catalog row lifecycle", () => {
     oldLabel?.classList.add("hover-marquee--scrolling");
     oldLabel?.style.setProperty("--hover-marquee-shift", "-80px");
     sessions.setPullRequestSummary(key, { numbers: [125820], state: "open" });
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     const label = row?.querySelector<HTMLElement>(".hover-marquee");
     expect(label).not.toBe(oldLabel);
     expect(label?.classList.contains("hover-marquee--scrolling")).toBe(false);

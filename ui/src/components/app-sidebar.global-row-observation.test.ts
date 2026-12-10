@@ -13,7 +13,7 @@ import "../test-helpers/app-sidebar-suite.ts";
 import { createGatewayHarness } from "../test-helpers/app-sidebar.ts";
 import { createTestGatewayClient } from "../test-helpers/gateway-client.ts";
 import { gatewayHelloForMethods } from "../test-helpers/gateway-methods.ts";
-import { settleLitElement } from "../test-helpers/lit-settle.ts";
+import { settleBridgeElement } from "../test-helpers/settle-bridge.ts";
 import { waitForFast } from "../test-helpers/wait-for.ts";
 import {
   rowElement,
@@ -335,7 +335,7 @@ it.each(["after describe", "while pinning and reading", "after a successor list"
       for (const row of [updated, completed]) {
         currentWork = row;
         publishWork(row, row === completed);
-        await settleLitElement(sidebar);
+        await settleBridgeElement(sidebar);
         assertAlias(row);
         assertMainUnchanged();
       }

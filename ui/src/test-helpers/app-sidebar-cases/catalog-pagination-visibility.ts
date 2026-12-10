@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { GatewayBrowserClient } from "../../api/gateway.ts";
 import { createGateway, createSessions, mountSidebar } from "../app-sidebar.ts";
-import { settleLitElement } from "../lit-settle.ts";
+import { settleBridgeElement } from "../settle-bridge.ts";
 import "../../components/app-sidebar.tsx";
 
 describe("AppSidebar catalog session visibility", () => {
@@ -44,7 +44,7 @@ describe("AppSidebar catalog session visibility", () => {
       },
     ];
     sidebar.sessionData.requestSessionDataUpdate();
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     return sidebar;
   };
 
@@ -60,13 +60,13 @@ describe("AppSidebar catalog session visibility", () => {
     expect(pagingButton()?.getAttribute("aria-label")).toBe("Show more");
 
     pagingButton()?.click();
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
 
     expect(rows()).toBe(7);
     expect(pagingButton()?.getAttribute("aria-label")).toBe("Show less");
 
     pagingButton()?.click();
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
 
     expect(rows()).toBe(5);
     expect(pagingButton()?.getAttribute("aria-label")).toBe("Show more");
@@ -105,14 +105,14 @@ describe("AppSidebar catalog session visibility", () => {
           ".sidebar-session-catalog-project__head",
         )!;
         heading.click();
-        await settleLitElement(sidebar);
+        await settleBridgeElement(sidebar);
         expect(remote()?.disabled).toBe(false); // A closed project must not block catalog discovery.
         heading.click();
-        await settleLitElement(sidebar);
+        await settleBridgeElement(sidebar);
         expect(remote()).toBeNull();
       }
       show().click();
-      await settleLitElement(sidebar);
+      await settleBridgeElement(sidebar);
       expect(section.querySelectorAll("[data-session-key]")).toHaveLength(7);
       expect(remote()?.textContent?.trim()).toBe("Show more");
     },

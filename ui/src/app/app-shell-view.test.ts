@@ -12,7 +12,7 @@ import "../plugins/control-ui-view.solid.tsx";
 import type { ControlUiRegistration } from "../plugins/control-ui-capability.ts";
 import { createInertViewHost } from "../plugins/control-ui-view.test-support.ts";
 import { setupSidebarTest } from "../test-helpers/app-sidebar-setup.ts";
-import { settleLitElement } from "../test-helpers/lit-settle.ts";
+import { settleBridgeElement } from "../test-helpers/settle-bridge.ts";
 import { waitForSolid } from "../test-helpers/solid-settle.ts";
 import { equalShellRouteState, selectShellRouteState } from "./app-host-route-state.ts";
 import { readShellView } from "./app-shell-view-state.ts";
@@ -838,7 +838,7 @@ it("restores the delegated shell after a pending update and can select another w
   const delegatedWorkspace = async () => {
     const plugin = query<HTMLElementTagNameMap["openclaw-plugin-view"]>("openclaw-plugin-view");
     expect(plugin).not.toBeNull();
-    await settleLitElement(plugin!);
+    await settleBridgeElement(plugin!);
     return plugin!;
   };
   const selectWorkspace = (value?: ControlUiRegistration<ControlUiReplacement>) => {
@@ -881,7 +881,7 @@ it("restores the delegated shell after a pending update and can select another w
   plugin.props = { sessionKey: "agent:main:updated", routeId: "dashboard" };
   selectWorkspace();
   expectBuiltIn();
-  await settleLitElement(plugin);
+  await settleBridgeElement(plugin);
   expectShell();
   expect(shell?.isConnected).toBe(true);
 
@@ -894,7 +894,7 @@ it("restores the delegated shell after a pending update and can select another w
   route("plugins");
   expectBuiltIn();
 
-  await settleLitElement(plugin);
+  await settleBridgeElement(plugin);
   expectShell();
   expect(shell?.isConnected).toBe(true);
 
@@ -926,7 +926,7 @@ it("restores the delegated shell after a pending update and can select another w
   expect(view.getByRole("heading", { name: "Custom workspace" })).toBeTruthy();
 
   route("plugins");
-  await settleLitElement(customPlugin);
+  await settleBridgeElement(customPlugin);
   expectBuiltIn();
 
   selectWorkspace();

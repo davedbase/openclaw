@@ -9,7 +9,7 @@ import {
   type TestSessionMenu,
 } from "../app-sidebar.ts";
 import { createTestGatewayClient } from "../gateway-client.ts";
-import { settleLitElement } from "../lit-settle.ts";
+import { settleBridgeElement } from "../settle-bridge.ts";
 import { waitForFast } from "../wait-for.ts";
 import { mountRoster, roster, session } from "./roster.test-support.ts";
 
@@ -115,7 +115,7 @@ describe("AppSidebar delegated activity", () => {
         sessions: [parentRow, failedRun],
       },
     });
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(parent().querySelector(".session-glyph__ring")).toBeNull();
     expect(parent().querySelector('[data-session-attention="error"]')).toBeNull();
     expect(sidebar.querySelector(`[data-session-key="${childKey}"]`)).toBeNull();

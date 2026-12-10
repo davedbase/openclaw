@@ -24,8 +24,8 @@ import "../test-helpers/app-sidebar-suite.ts";
 import { domProbe } from "../test-helpers/dom-probe.ts";
 import { createDataTransferStub } from "../test-helpers/drag-data.ts";
 import { gatewayHelloForMethods } from "../test-helpers/gateway-methods.ts";
-import { settleLitElement } from "../test-helpers/lit-settle.ts";
 import { createMediaQueryList } from "../test-helpers/media-query.ts";
+import { settleBridgeElement } from "../test-helpers/settle-bridge.ts";
 import { waitForSolid } from "../test-helpers/solid-settle.ts";
 import { getAppSidebarOwner } from "./app-sidebar.tsx";
 import { restoreSnapshotSession } from "./sidebar-snapshot-model.ts";
@@ -806,7 +806,7 @@ describe("personal navigation rail", () => {
         ),
       },
     });
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(rail(sidebar, "person:other")).toBe(pin);
     expect(link(sidebar, "person:other")).toBe(person);
     expect(person.getAttribute("aria-label")).toBe("Updated Person");
@@ -883,7 +883,7 @@ describe("personal navigation rail", () => {
       session: { ...result.sessions[1]!, key, label: "Release notes", icon: "📝" },
     });
     await pending.promise;
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     const loaded = link(sidebar, `session-rail:${key}`);
     expect(loaded.getAttribute("aria-label")).toBe("Release notes");
     expect(loaded.querySelector(".session-glyph__emoji")?.textContent).toBe("📝");
@@ -896,7 +896,7 @@ describe("personal navigation rail", () => {
     expect(loaded.getAttribute("aria-label")).toBe("Release notes");
     // Once the authoritative row loads, it wins over the scoped descriptor snapshot.
     append({ key, label: "Current title", icon: "🚀" });
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(link(sidebar, `session-rail:${key}`).getAttribute("aria-label")).toBe("Current title");
   });
 
@@ -999,7 +999,7 @@ describe("personal navigation rail", () => {
       session: { ...result.sessions[1]!, key, label: "Off-page pin" },
     });
     await pending.promise;
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     const pins = () =>
       [...dom.all('[data-session-section="pinned"] .sidebar-recent-session')].map((row) =>
         row.getAttribute("data-session-key"),
@@ -1030,7 +1030,7 @@ describe("personal navigation rail", () => {
       .mockResolvedValueOnce({ session: { ...result.sessions[1]!, key, label: "Old source" } })
       .mockResolvedValueOnce({ session: { ...result.sessions[1]!, key, label: "Fresh source" } });
     sidebar.sidebarEntries = [`session-rail:${key}`];
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(dom.query('.sidebar-rail a[aria-label="Old source"]')).not.toBeNull();
 
     sidebar.sidebarEntries = [];
@@ -1041,7 +1041,7 @@ describe("personal navigation rail", () => {
     provider.setContext(context);
     await sidebar.updateComplete;
     sidebar.sidebarEntries = [`session-rail:${key}`];
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
 
     expect(read).toHaveBeenCalledTimes(2);
     expect(dom.query('.sidebar-rail a[aria-label="Fresh source"]')).not.toBeNull();
@@ -1084,7 +1084,7 @@ describe("personal navigation rail", () => {
     expect(read).not.toHaveBeenCalled();
 
     parent.append(sidebar.hostElement);
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(read).toHaveBeenCalledExactlyOnceWith({ key });
     expect(dom.query('.sidebar-rail a[aria-label="Current title"]')).not.toBeNull();
   });
@@ -1106,7 +1106,7 @@ describe("personal navigation rail", () => {
     await sidebar.updateComplete;
     bootstrap.setForegroundRoute(null);
     await bootstrap.run({}, async () => {});
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
 
     expect(read).toHaveBeenCalledExactlyOnceWith({ key: outsideKey });
     expect(link(sidebar, `session-rail:${loadedKey}`).getAttribute("aria-label")).toBe("Live row");
@@ -1172,7 +1172,7 @@ describe("personal navigation rail", () => {
         pending.resolve({ session: null });
       }
       await pending.promise.catch(() => undefined);
-      await settleLitElement(sidebar);
+      await settleBridgeElement(sidebar);
       await seed(sidebar, [cached]);
       expect(dom.all(".sidebar-rail__pin")).toHaveLength(0);
       expect(sidebar.sidebarEntries).toEqual(entries);

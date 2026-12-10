@@ -20,7 +20,7 @@ import {
   createTestGatewayClient,
   type GatewayRequestHandler,
 } from "../test-helpers/gateway-client.ts";
-import { settleLitElement } from "../test-helpers/lit-settle.ts";
+import { settleBridgeElement } from "../test-helpers/settle-bridge.ts";
 import { waitForFast } from "../test-helpers/wait-for.ts";
 import * as sidebarAgentSessionRows from "./app-sidebar-agent-session-rows.ts";
 import {
@@ -205,7 +205,7 @@ it("keeps a selected child query across unrelated publications", async () => {
   // The newer child list already covers the initial selected descriptor.
   await vi.advanceTimersByTimeAsync(5_000);
   expect(childList).toHaveBeenCalledTimes(1);
-  await settleLitElement(sidebar);
+  await settleBridgeElement(sidebar);
   const childScope = data.childSessionScope;
   projectRows.mockClear();
   projectSections.mockClear();
@@ -213,7 +213,7 @@ it("keeps a selected child query across unrelated publications", async () => {
 
   for (let index = 0; index < 3; index++) {
     await sessions.refresh({ agentId: "main", force: true });
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
   }
   expect(childList).toHaveBeenCalledTimes(1);
   expect(bootstrapRun.mock.calls.filter(([key]) => key === childScope)).toHaveLength(0);
@@ -257,7 +257,7 @@ it("retires collapsed child state after an event refresh finishes", async () => 
     harness.publishList({
       result: result([{ ...parentRow, hasActiveSubagentRun: false }]),
     });
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(data.loadingChildSessionKeys.has(parentKey)).toBe(false);
     expect(data.childSessionRowsByParent[parentKey]).toBeUndefined();
     expect(harness.list).toHaveBeenCalledTimes(2);

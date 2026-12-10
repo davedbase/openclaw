@@ -11,7 +11,7 @@ import {
   mountSidebarContext,
 } from "../test-helpers/app-sidebar.ts";
 import { createTestGatewayClient } from "../test-helpers/gateway-client.ts";
-import { settleLitElement } from "../test-helpers/lit-settle.ts";
+import { settleBridgeElement } from "../test-helpers/settle-bridge.ts";
 
 it.each(["chip", "roster"] as const)(
   "projects the visible pending agent in %s mode without admitting its selection",
@@ -41,7 +41,7 @@ it.each(["chip", "roster"] as const)(
       message: null,
       canDisplay: () => true,
     });
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
 
     expect(sidebar.querySelector(".sidebar-agent-card__name")?.textContent).toContain(
       mode === "chip" ? "New agent" : "OpenClaw",
@@ -51,7 +51,7 @@ it.each(["chip", "roster"] as const)(
         mode === "chip" ? ".sidebar-agent-card__main" : ".sidebar-workspace-header__main",
       )!
       .click();
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(sidebar.querySelector('[data-value^="agent:"]')?.getAttribute("data-value")).toBe(
       "agent:bot-pending",
     );
@@ -71,7 +71,7 @@ it.each(["chip", "roster"] as const)(
     sidebar.sidebarMenus.closeAgentMenu();
     sidebar.sessionKey = savedSessionKey;
     release();
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(sidebar.activeChipAgent().activeId).toBe("main");
     expect(sidebar.querySelector(".sidebar-agent-card__name")?.textContent ?? "").not.toContain(
       "New agent",

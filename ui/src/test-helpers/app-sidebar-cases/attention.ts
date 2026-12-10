@@ -13,7 +13,7 @@ import {
   TWO_AGENTS,
 } from "../app-sidebar.ts";
 import { domProbe } from "../dom-probe.ts";
-import { settleLitElement } from "../lit-settle.ts";
+import { settleBridgeElement } from "../settle-bridge.ts";
 import { waitForFast } from "../wait-for.ts";
 import {
   publishQuestion,
@@ -132,7 +132,7 @@ describe("AppSidebar session attention", () => {
     publishQuestion(gatewayHarness, "question-active", sessionKey, {
       questions: [confirmQuestion([{ label: "Continue" }])],
     });
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(
       row.querySelector('[data-session-attention="question"]')?.getAttribute("aria-label"),
     ).toBe("Waiting for your answer\nContinue?");
@@ -142,7 +142,7 @@ describe("AppSidebar session attention", () => {
       id: "question-active",
       status: "cancelled",
     });
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(row.querySelector('[data-session-attention="question"]')).toBeNull();
     expect(row.querySelector(".session-glyph__ring")).not.toBeNull();
   });
@@ -183,11 +183,11 @@ describe("AppSidebar session attention", () => {
     publishQuestion(gatewayHarness, "question-home", mainKey, {
       questions: [confirmQuestion([{ label: "Continue", description: "Resume the run." }])],
     });
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(home()?.querySelector('[data-session-attention="question"]')).not.toBeNull();
 
     await publishRows([]);
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(home()?.querySelector('[data-session-attention="question"]')).not.toBeNull();
 
     gatewayHarness.publishEvent("question.resolved", {
@@ -199,13 +199,13 @@ describe("AppSidebar session attention", () => {
         lastRunError: "⚠️ ✉️ Message failed:  delivery unavailable",
       }),
     ]);
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(attentionLabel(home(), "error")).toBe(
       "Run failed:   Message failed:  delivery unavailable",
     );
 
     await publishRows([directRow(mainKey, "Home", 3, { status: "done" })]);
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(home()?.querySelector("[data-session-attention]")).toBeNull();
   });
 
@@ -216,7 +216,7 @@ describe("AppSidebar session attention", () => {
     publishQuestion(gatewayHarness, "question-1", sessionKey, {
       questions: [confirmQuestion([{ label: "Continue", description: "Resume the run." }])],
     });
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
 
     const questionAttention = dom.query('[data-session-attention="question"]');
     expect(questionAttention).toMatchObject({
@@ -237,7 +237,7 @@ describe("AppSidebar session attention", () => {
       id: "question-1",
       status: "cancelled",
     });
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(dom.query('[data-session-attention="question"]')).toBeNull();
     expect(attentionLabel(sidebar, "agent")).toBe("Blocked: need the staging password");
   });
@@ -262,7 +262,7 @@ describe("AppSidebar session attention", () => {
     const { sidebar, dom } = await mountAttention([deploymentRow()]);
 
     setSessionsShowPreview(sidebar.sessionOrganizer, true);
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(sidebar.textContent).toContain("Deploying to staging");
     expect(dom.query('[data-session-attention="agent"]')).toBeNull();
   });
@@ -275,7 +275,7 @@ describe("AppSidebar session attention", () => {
     expect(previewRow?.classList.contains("sidebar-recent-session--single-line")).toBe(true);
 
     setRows(sessions, [failedRow()]);
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
 
     const attentionRow = dom.query(`[data-session-key="${sessionKey}"]`);
     expect(attentionRow?.classList.contains("sidebar-recent-session--single-line")).toBe(true);
@@ -298,17 +298,17 @@ describe("AppSidebar session attention", () => {
     const owner = getAppSidebarOwner(sidebar.hostElement)!;
     sidebar.invalidate();
     provider.remove();
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     const invalidate = vi.spyOn(owner, "invalidate");
     await vi.advanceTimersByTimeAsync(60_001);
     expect(invalidate).not.toHaveBeenCalled();
 
     document.body.append(provider);
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(dom.query('[data-session-attention="agent"]')).toBeNull();
 
     setRows(sessions, [agentAttentionRow()]);
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(dom.query('[data-session-attention="agent"]')).not.toBeNull();
     await vi.advanceTimersByTimeAsync(60_001);
     expect(dom.query('[data-session-attention="agent"]')).toBeNull();
@@ -367,7 +367,7 @@ describe("AppSidebar session attention", () => {
 
     expect(dom.query('[data-session-attention="error"]')).not.toBeNull();
     setRows(sessions, [failedRow(sessionKey, { lastReadAt: 2 })]);
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
 
     expect(dom.query('[data-session-attention="error"]')).toBeNull();
     expect(sidebar.textContent).not.toContain("Run failed:");
@@ -423,7 +423,7 @@ describe("AppSidebar session attention", () => {
 
     expect(dom.query('[data-session-attention="error"]')).toBeNull();
     setRows(sessions, [failedRow(sessionKey, { endedAt: 3, updatedAt: 3, lastReadAt: 2 })]);
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
 
     expect(await errorDescription(sidebar)).toContain("Run failed: Provider credits exhausted");
   });
@@ -459,7 +459,7 @@ describe("AppSidebar session attention", () => {
       );
       if (kind === "question") {
         publishQuestion(gatewayHarness, "question-child", childKey);
-        await settleLitElement(sidebar);
+        await settleBridgeElement(sidebar);
       }
       expect(
         dom.attr(
@@ -474,7 +474,7 @@ describe("AppSidebar session attention", () => {
       expect(dom.query(`[data-session-key="${childKey}"]`)).toBeNull();
       expect(dom.query('[data-session-section="work"]')).not.toBeNull();
       dom.query<HTMLButtonElement>(".sidebar-session-group-toggle")?.click();
-      await settleLitElement(sidebar);
+      await settleBridgeElement(sidebar);
       expect(
         dom.query('[data-session-section="ungrouped"] .sidebar-session-group-attention'),
       ).not.toBeNull();
@@ -493,7 +493,7 @@ describe("AppSidebar session attention", () => {
       [approvalRequest(parentKey, { createdAtMs: Date.now() })],
     );
     publishQuestion(gatewayHarness, "question-child", childKey, { createdAtMs: Date.now() - 1000 });
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     const row = dom.query(`[data-session-key="${parentKey}"]`)!;
     expect(row.querySelector('[data-session-attention="question"]')).not.toBeNull();
     expect(row.querySelector(".session-row-badge--approval")?.getAttribute("aria-label")).toBe(

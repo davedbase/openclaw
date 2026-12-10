@@ -4,7 +4,7 @@ import { getAppSidebarOwner } from "../../components/app-sidebar.tsx";
 import { catalogPage, createGateway, createSessionsHarness, mountSidebar } from "../app-sidebar.ts";
 import { domProbe } from "../dom-probe.ts";
 import { gatewayHelloForMethods } from "../gateway-methods.ts";
-import { settleLitElement } from "../lit-settle.ts";
+import { settleBridgeElement } from "../settle-bridge.ts";
 import { waitForFast } from "../wait-for.ts";
 import { mountCatalog, settleCatalog } from "./compact.test-support.ts";
 import { settleRoster } from "./roster.test-support.ts";
@@ -93,7 +93,7 @@ describe("AppSidebar session catalog ownership", () => {
     page.catalogs[0]!.error = { code: "UNAVAILABLE", message: "Another host is unavailable" };
     sidebar.sessionData.sessionCatalogs = page.catalogs;
     sidebar.sessionData.requestSessionDataUpdate();
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     const header = () =>
       dom.query('[data-session-section="ungrouped"] .sidebar-recent-sessions__head');
     expect(header()).not.toBeNull();

@@ -4,7 +4,7 @@
 import { afterEach, beforeEach, expect, it, onTestFinished, vi } from "vitest";
 import type { PresenceEntry } from "../../api/types.ts";
 import type { ApplicationContext } from "../../app/context.ts";
-import { settleLitElement } from "../../test-helpers/lit-settle.ts";
+import { settleBridgeElement } from "../../test-helpers/settle-bridge.ts";
 import {
   createGatewayBrowserClientFixture,
   createInitializationContext,
@@ -52,7 +52,7 @@ async function publishPresence(
   const payload = { presence };
   pane.presence.update(payload);
   vi.advanceTimersToNextFrame();
-  await settleLitElement(pane);
+  await settleBridgeElement(pane);
   return payload;
 }
 
@@ -70,7 +70,7 @@ async function createPane(presence: PresenceEntry[]) {
   const publishGateway = async (changes: Partial<ApplicationContext["gateway"]["snapshot"]>) => {
     Object.assign(context.gateway.snapshot, changes);
     gatewayListeners.forEach((listener) => listener(context.gateway.snapshot));
-    await settleLitElement(pane);
+    await settleBridgeElement(pane);
   };
   const state = pane.initialize(context);
   pane.sessionKey = sessionKey;
@@ -80,7 +80,7 @@ async function createPane(presence: PresenceEntry[]) {
   connectPaneTestView(pane);
   state.renderLifecycle = chatState.createRenderLifecycle();
   chatState.attach(state);
-  await settleLitElement(pane);
+  await settleBridgeElement(pane);
   onTestFinished(() => pane.disconnectedCallback());
   return { pane, context, publishGateway, update: vi.spyOn(pane, "render") };
 }

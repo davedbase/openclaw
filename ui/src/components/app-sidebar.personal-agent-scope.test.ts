@@ -10,7 +10,7 @@ import {
 } from "../test-helpers/agent-sidebar.test-support.ts";
 import "../test-helpers/app-sidebar-suite.ts";
 import { selectSessionMenuValue } from "../test-helpers/app-sidebar-menu.ts";
-import { settleLitElement } from "../test-helpers/lit-settle.ts";
+import { settleBridgeElement } from "../test-helpers/settle-bridge.ts";
 import { storeSidebarSessionOwnerFilter } from "./app-sidebar-session-types.ts";
 
 it("intersects selected owners with each agent and opens an unloaded agent's Home", async () => {
@@ -39,10 +39,10 @@ it("intersects selected owners with each agent and opens an unloaded agent's Hom
     const visit = async (row: GatewaySessionRow, refresh = true) => {
       bindChatPageSession(context, row.key);
       sidebar.sessionKey = row.key;
-      await settleLitElement(sidebar);
+      await settleBridgeElement(sidebar);
       if (refresh) {
         await sidebar.sessionData.refreshSidebarSessions();
-        await settleLitElement(sidebar);
+        await settleBridgeElement(sidebar);
       }
     };
     for (const row of [rows[1]!, rows[0]!, rows[1]!]) {
@@ -65,7 +65,7 @@ it("intersects selected owners with each agent and opens an unloaded agent's Hom
     await sidebar.sidebarMenus.preloadMenuRenderer();
     await selectSessionMenuValue(sidebar, "status:all");
     await selectSessionMenuValue(sidebar, "owner:other");
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(sidebar.getRouteSessionKey()).toBe("agent:main:mine");
     expect(sidebar.querySelector('[data-session-key="agent:research:shared"]')).toBeNull();
     expect(sidebar.querySelector('[data-session-key="agent:main:mine"]')).toBeNull();
@@ -74,7 +74,7 @@ it("intersects selected owners with each agent and opens an unloaded agent's Hom
     const onNavigate = vi.fn();
     sidebar.onNavigate = onNavigate;
     sidebar.querySelector<HTMLButtonElement>(".sidebar-agent-card__main")!.click();
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     const researchMenuItem = sidebar.querySelector<HTMLElement>(
       '.sidebar-agent-menu [data-value="agent:research"]',
     )!;
@@ -97,7 +97,7 @@ it("intersects selected owners with each agent and opens an unloaded agent's Hom
     rows[2]!.unread = false;
     await visit(rows[0]!);
     sidebar.querySelector<HTMLButtonElement>(".sidebar-agent-card__main")!.click();
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(
       sidebar.querySelector(
         '.sidebar-agent-menu [data-value="agent:research"] [aria-label="Unread"]',
@@ -110,7 +110,7 @@ it("keeps an explicitly empty route selection instead of discovering ambient Hom
   await withOwnerSidebar([], [viewer], "personal", async ({ sidebar, context }) => {
     context.gateway.snapshot.sessionKey = "agent:main:main";
     sidebar.sessionKey = "";
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(sidebar.getRouteSessionKey()).toBe("");
   });
 });

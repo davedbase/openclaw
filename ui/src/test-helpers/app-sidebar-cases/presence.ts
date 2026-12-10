@@ -10,7 +10,7 @@ import {
   mountSidebar,
 } from "../app-sidebar.ts";
 import { createTestGatewayClient } from "../gateway-client.ts";
-import { settleLitElement } from "../lit-settle.ts";
+import { settleBridgeElement } from "../settle-bridge.ts";
 import { flush } from "../solid-settle.ts";
 import "../../components/app-sidebar.tsx";
 
@@ -82,7 +82,7 @@ describe("AppSidebar viewer presence", () => {
       lastActivityAt: Date.now() - 5000,
     };
     gateway.publishEvent("presence", { presence: [self, ada] });
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     const dot = () => section("ada").querySelector(".sidebar-session-group-presence");
     const personButton = section("ada").querySelector<HTMLButtonElement>("[data-person-card]")!;
     expect(dot()?.getAttribute("aria-label")).toBe("Online · Active");
@@ -128,7 +128,7 @@ describe("AppSidebar viewer presence", () => {
     );
     toggle.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
     toggle.click();
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(section("ada").querySelector("[data-session-key]")).toBeNull();
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
     expect(document.querySelector(".person-activity-hovercard")).toBeNull();
@@ -140,7 +140,7 @@ describe("AppSidebar viewer presence", () => {
       expect(document.querySelector(".person-activity-hovercard h2")?.textContent).toBe(ownerName),
     );
     await activityReady;
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     const offlineCard = document.querySelector<HTMLElement>(".person-activity-hovercard")!;
     expect(offlineCard.querySelector(".person-activity-card__status")?.textContent?.trim()).toBe(
       "Offline",
@@ -162,13 +162,13 @@ describe("AppSidebar viewer presence", () => {
     gateway.publishEvent("presence", {
       presence: [self, { ...ada, lastActivityAt: Date.now() - 600000 }],
     });
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(dot()?.classList.contains("sidebar-session-group-presence--idle")).toBe(true);
     expect(dot()?.getAttribute("aria-label")).toBe("Online · Idle");
     expect(personButton.getAttribute("aria-describedby")).toBe(dot()!.id);
 
     gateway.publishEvent("presence", { presence: [self, { ...ada, reason: "disconnect" }] });
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(dot()).toBeNull();
     expect(personButton.hasAttribute("aria-describedby")).toBe(false);
     expect(
@@ -198,7 +198,7 @@ describe("AppSidebar viewer presence", () => {
         },
       ],
     });
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(sidebar.querySelectorAll(".sidebar-online__person")).toHaveLength(1);
     expect(sidebar.querySelector('[data-online-user-id="self"]')).not.toBeNull();
 
@@ -310,7 +310,7 @@ describe("AppSidebar viewer presence", () => {
     };
     const bob = { ts: now, user: { id: "bob", name: "Bob" }, lastActivityAt: Date.now() };
     gateway.publishEvent("presence", { presence: [alice, bob] });
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     const button = sidebar.querySelector<HTMLAnchorElement>('[data-online-user-id="alice"]')!;
     focusSidebarPersonWithKeyboard(button);
     await vi.dynamicImportSettled();
@@ -328,7 +328,7 @@ describe("AppSidebar viewer presence", () => {
     gateway.publishEvent("presence", {
       presence: [{ ...alice, lastActivityAt: now - 600_000 }, bob],
     });
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(sidebar.querySelector('[data-online-user-id="alice"]')).toBe(button);
     expect(
       sidebar.querySelector(".sidebar-online__person")?.getAttribute("data-online-user-id"),
@@ -339,7 +339,7 @@ describe("AppSidebar viewer presence", () => {
       new Date(now - 600_000).toISOString(),
     );
     gateway.publishEvent("presence", { presence: [{ ...alice, watchedSessions: [] }, bob] });
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect([...card.querySelectorAll("h3")].map((heading) => heading.textContent)).toEqual([
       "Recent sessions",
     ]);
@@ -350,7 +350,7 @@ describe("AppSidebar viewer presence", () => {
     button.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", bubbles: true }));
     button.blur();
     button.focus();
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     const recentLink = document.querySelector<HTMLAnchorElement>(".person-activity-card__session")!;
     expect(recentLink.getAttribute("href")).toBe(sessionLink.getAttribute("href"));
     expect(recentLink.closest("section")?.querySelector("h3")?.textContent).toBe("Recent sessions");
@@ -379,14 +379,14 @@ describe("AppSidebar viewer presence", () => {
     const row = sidebar.querySelector<HTMLElement>('[data-online-user-id="alice"]')!;
     expect(row.dataset.presenceActivity).toBe("active");
     await vi.advanceTimersByTimeAsync(2);
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(row.dataset.presenceActivity).toBe("idle");
     gateway.publishEvent("presence", {
       presence: [
         { user: { id: "alice", name: "Alice" }, ts: Date.now(), lastActivityAt: Date.now() },
       ],
     });
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(row.dataset.presenceActivity).toBe("active");
   });
 
@@ -404,18 +404,18 @@ describe("AppSidebar viewer presence", () => {
       lastActivityAt: Date.now() - 119_000,
     };
     gateway.publishEvent("presence", { presence: [person] });
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     const row = sidebar.querySelector<HTMLElement>('[data-online-user-id="alice"]')!;
     row.click();
     await vi.dynamicImportSettled();
     const card = document.querySelector<HTMLElement>(".person-activity-hovercard")!;
     expect(row.dataset.presenceActivity).toBe("active");
     await vi.advanceTimersByTimeAsync(1_000);
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(row.dataset.presenceActivity).toBe("idle");
     expect(card.querySelector(".person-activity-card__status")?.textContent).toContain("Idle for");
     gateway.publishEvent("presence", { presence: [{ ...person, lastActivityAt: Date.now() }] });
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(row.dataset.presenceActivity).toBe("active");
     provider.remove();
     await Promise.resolve();
@@ -441,7 +441,7 @@ describe("AppSidebar viewer presence", () => {
       gateway.publishEvent("presence", {
         presence: [person],
       });
-      await settleLitElement(sidebar);
+      await settleBridgeElement(sidebar);
       vi.useFakeTimers();
       const scheduleInterval = vi.spyOn(globalThis, "setInterval");
       const clearInterval = vi.spyOn(globalThis, "clearInterval");
@@ -478,7 +478,7 @@ describe("AppSidebar viewer presence", () => {
       if (reason === "teardown") {
         provider.remove();
       }
-      await settleLitElement(sidebar);
+      await settleBridgeElement(sidebar);
       await vi.waitFor(() =>
         expect(document.querySelector(".person-activity-hovercard")).toBeNull(),
       );
@@ -496,7 +496,7 @@ describe("AppSidebar viewer presence", () => {
         gateway.publishEvent("presence", {
           presence: [{ ...person, reason: "disconnect" }, returned],
         });
-        await settleLitElement(sidebar);
+        await settleBridgeElement(sidebar);
         focusSidebarPersonWithKeyboard(
           sidebar.querySelector<HTMLElement>(".sidebar-online__person")!,
         );
@@ -535,7 +535,7 @@ describe("AppSidebar viewer presence", () => {
         { instanceId: "dave-instance", user: { id: "dave", name: "Dave" } },
       ],
     });
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
 
     expect(
       sidebar.querySelector('[data-navigation-view="online"]')?.getAttribute("aria-pressed"),
@@ -607,7 +607,7 @@ describe("AppSidebar viewer presence", () => {
         },
       ],
     });
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     gatewayHarness.publish({
       selfUser: {
         id: "00-self",
@@ -616,7 +616,7 @@ describe("AppSidebar viewer presence", () => {
       },
     });
     sidebar.setSessionOwnerFilter(null);
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
 
     const sessionFacepile = sidebar.querySelector<HTMLElement>(
       '[data-session-key="agent:main:work"] openclaw-viewer-facepile',
@@ -654,7 +654,7 @@ describe("AppSidebar viewer presence", () => {
       name: "Augusta Ada",
       avatarUrl: "/api/users/00-self/avatar?v=4",
     });
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
 
     expect(identityCard?.querySelector(".sidebar-identity-card__name")?.textContent?.trim()).toBe(
       "Augusta Ada",
@@ -662,7 +662,7 @@ describe("AppSidebar viewer presence", () => {
     expect(avatar?.getAttribute("src")).toBe("/api/users/00-self/avatar?v=4");
 
     sidebar.connected = false;
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(sidebar.querySelector(".sidebar-identity-card__name")?.textContent?.trim()).toBe(
       "Augusta Ada",
     );
@@ -689,7 +689,7 @@ describe("AppSidebar viewer presence", () => {
         },
       ],
     });
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
 
     const identityCard = sidebar.querySelector(".sidebar-identity-card");
     expect(identityCard?.querySelector(".sidebar-identity-card__name")?.textContent?.trim()).toBe(

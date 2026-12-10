@@ -22,14 +22,14 @@ import {
   type GatewayRequestHandler,
 } from "../test-helpers/gateway-client.ts";
 import "../test-helpers/app-sidebar-suite.ts";
-import { settleLitElement } from "../test-helpers/lit-settle.ts";
 import { mockDocumentVisibility } from "../test-helpers/mock-cleanup.ts";
+import { settleBridgeElement } from "../test-helpers/settle-bridge.ts";
 import { setStoredSessionCatalogHidden } from "./app-sidebar-session-types.ts";
 import "./app-sidebar.tsx";
 
 async function settle(sidebar: SidebarLifecycleState) {
   await vi.advanceTimersByTimeAsync(0);
-  await settleLitElement(sidebar);
+  await settleBridgeElement(sidebar);
 }
 
 async function advance(sidebar: SidebarLifecycleState, milliseconds: number) {
@@ -39,7 +39,7 @@ async function advance(sidebar: SidebarLifecycleState, milliseconds: number) {
 
 async function refresh(sidebar: SidebarLifecycleState, timers = true) {
   await sidebar.sessionData.refreshSessionCatalogs();
-  await (timers ? settle(sidebar) : settleLitElement(sidebar));
+  await (timers ? settle(sidebar) : settleBridgeElement(sidebar));
 }
 const catalogError = (sidebar: SidebarLifecycleState) =>
   sidebar.querySelector('[data-session-catalog-error="codex"]');
@@ -253,7 +253,7 @@ describe("AppSidebar hidden catalog discovery", () => {
           const gateway = discoveryGateway(currentRequest);
           provider.setContext(createContext(gateway.gateway, context.sessions, TWO_AGENTS));
         }
-        await settleLitElement(sidebar);
+        await settleBridgeElement(sidebar);
         await advance(sidebar, 200);
         expect(currentRequest).toHaveBeenCalledTimes(1);
         expect(currentRequest.mock.lastCall?.[1]).toMatchObject({
@@ -588,7 +588,7 @@ describe("AppSidebar expanded catalog refresh visibility", () => {
       provider.remove();
       const timersAfterDetach = vi.getTimerCount();
       const observationsAfterDetach = observe.mock.calls.length;
-      await settleLitElement(sidebar);
+      await settleBridgeElement(sidebar);
       // The bridge disposes its root after the same-turn reparenting window.
       // Disposal may retire existing timers; a detached owner must not add any.
       expect.soft(vi.getTimerCount()).toBeLessThanOrEqual(timersAfterDetach);
@@ -596,7 +596,7 @@ describe("AppSidebar expanded catalog refresh visibility", () => {
       expect.soft(observed.has(scrollBody!)).toBe(false);
 
       document.body.append(provider);
-      await settleLitElement(sidebar);
+      await settleBridgeElement(sidebar);
       await advance(sidebar, 200);
       expect(observed.has(sidebar.querySelector(".sidebar-shell__body")!)).toBe(true);
       expect(request).toHaveBeenCalledTimes(4);

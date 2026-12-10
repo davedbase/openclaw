@@ -11,7 +11,7 @@ import {
 } from "../app-sidebar.ts";
 import { sessionListResult } from "../chat-model.ts";
 import { gatewayHelloForMethods } from "../gateway-methods.ts";
-import { settleLitElement } from "../lit-settle.ts";
+import { settleBridgeElement } from "../settle-bridge.ts";
 import "../../components/app-sidebar.tsx";
 
 describe("AppSidebar session section visibility", () => {
@@ -44,7 +44,7 @@ describe("AppSidebar session section visibility", () => {
     await expectSection(threads, 15, true);
 
     threads?.querySelector<HTMLButtonElement>('[aria-label="Show more"]')?.click();
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
 
     await expectSection(category, 15, true);
     await expectSection(threads, 17, false);
@@ -203,7 +203,7 @@ describe("AppSidebar session section visibility", () => {
       },
       groups: ["Empty", "Alpha"],
     });
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(groupNames()).toEqual(["category:Empty"]);
     await chooseEmptyGroups("never");
     expect(groupNames()).toEqual(["category:Empty", "category:Alpha"]);

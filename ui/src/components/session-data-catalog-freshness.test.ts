@@ -13,7 +13,7 @@ import {
   createTestGatewayClient,
 } from "../test-helpers/gateway-client.ts";
 import "../test-helpers/app-sidebar-suite.ts";
-import { settleLitElement } from "../test-helpers/lit-settle.ts";
+import { settleBridgeElement } from "../test-helpers/settle-bridge.ts";
 import "./app-sidebar.tsx";
 import { loadMoreSessionCatalog } from "./session-data-catalog.ts";
 import type { SessionCatalogDataOwner } from "./session-data-catalog.ts";
@@ -73,7 +73,7 @@ async function mountTab(request: ReturnType<typeof createGatewayRequestMock>) {
     createSessions("main", ["agent:main:main"]),
   );
   sidebar.connected = true;
-  await settleLitElement(sidebar);
+  await settleBridgeElement(sidebar);
   await vi.advanceTimersByTimeAsync(0);
   return { owner: sidebar.sessionData, gateway, sidebar };
 }
@@ -128,7 +128,7 @@ it("reauthorizes the expanded window before Load More and withdraws it on failur
   });
   expect(owner.sessionCatalogs[0]?.hosts[0]?.nextCursor).toBeUndefined();
   expect(owner.sessionCatalogs[0]?.pending).not.toBe(true);
-  await settleLitElement(sidebar);
+  await settleBridgeElement(sidebar);
   const retry = sidebar.querySelector<HTMLButtonElement>(
     '[data-session-catalog-load-more="codex"]',
   );

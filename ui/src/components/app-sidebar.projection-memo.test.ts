@@ -20,7 +20,7 @@ import {
 import { createApplicationContextProvider } from "../test-helpers/application-context.ts";
 import { createTestGatewayClient } from "../test-helpers/gateway-client.ts";
 import { gatewayHelloForMethods } from "../test-helpers/gateway-methods.ts";
-import { settleLitElement } from "../test-helpers/lit-settle.ts";
+import { settleBridgeElement } from "../test-helpers/settle-bridge.ts";
 import { sidebarBootSnapshot } from "../test-helpers/sidebar-boot-snapshot.test-support.ts";
 import { waitForSolid } from "../test-helpers/solid-settle.ts";
 import * as sidebarAgentSessionRows from "./app-sidebar-agent-session-rows.ts";
@@ -82,7 +82,7 @@ async function mount(rows: GatewaySessionRow[]) {
   const mounted = await mountSidebarContext(context);
   const sidebar = mounted.sidebar as unknown as Sidebar;
   sidebar.sidebarAgentsMode = "chip";
-  await settleLitElement(sidebar);
+  await settleBridgeElement(sidebar);
   const row = (sessionKey: string) => sidebar.querySelector(`[data-session-key="${sessionKey}"]`);
   return {
     ...mounted,
@@ -109,12 +109,12 @@ async function update(sidebar: Sidebar, change: (() => void) | Partial<Sidebar>)
   if (vi.isFakeTimers()) {
     vi.advanceTimersToNextFrame();
   }
-  await settleLitElement(sidebar);
+  await settleBridgeElement(sidebar);
 }
 
 async function advanceSidebarTime(sidebar: Sidebar, milliseconds: number) {
   await vi.advanceTimersByTimeAsync(milliseconds);
-  await settleLitElement(sidebar);
+  await settleBridgeElement(sidebar);
 }
 
 async function restoreCachedRows(
@@ -140,7 +140,7 @@ async function restoreCachedRows(
     ],
   });
   owner.invalidate();
-  await settleLitElement(sidebar);
+  await settleBridgeElement(sidebar);
   return owner;
 }
 
@@ -266,7 +266,7 @@ describe("sidebar projection memo", () => {
       );
       setSessionsGrouping(owner.sessionOrganizer, grouping);
       if (grouping !== (savedGrouping ?? "category")) {
-        await settleLitElement(sidebar);
+        await settleBridgeElement(sidebar);
         expect(
           sidebar.querySelectorAll(".sidebar-session-content .sidebar-recent-session"),
         ).toHaveLength(expected);
@@ -276,7 +276,7 @@ describe("sidebar projection memo", () => {
       }
       owner.releaseSidebarSnapshot();
       owner.invalidate();
-      await settleLitElement(sidebar);
+      await settleBridgeElement(sidebar);
       expect(
         sidebar.querySelectorAll(".sidebar-session-content .sidebar-recent-session"),
       ).toHaveLength(expected);
@@ -298,7 +298,7 @@ describe("sidebar projection memo", () => {
     provider.append(sidebar.hostElement);
     document.body.append(provider);
     onTestFinished(() => provider.remove());
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     const row = () => sidebar.querySelector(`[data-session-key="${target.key}"]`);
     expect(row()).toBeNull();
 
@@ -329,12 +329,12 @@ describe("sidebar projection memo", () => {
         count: 2,
       },
     });
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(createdRow()).toBeNull();
 
     // Shell commits recreate status even when the connection has not changed.
     sidebar.gatewayStatus = { ...gatewayStatus };
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(createdRow()).toBeNull();
     expect(row()).toBe(heldRow);
     expect(row()?.textContent).toContain("question-proof");
@@ -368,7 +368,7 @@ describe("sidebar projection memo", () => {
     const owner = getAppSidebarOwner(host);
     expect(host.querySelector("aside.sidebar")).toBeNull();
     provider.setContext({ ...context });
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(getAppSidebarOwner(host)).toBe(owner);
     expect(host.querySelector("aside.sidebar")).toBeNull();
     pending.resolve({
@@ -382,7 +382,7 @@ describe("sidebar projection memo", () => {
     );
     expect(read).toHaveBeenCalledOnce();
     host.remove();
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     provider.append(host);
     await waitForSolid(() =>
       expect(host.querySelector("aside.sidebar")?.getAttribute("data-snapshot-state")).toBe("live"),
@@ -404,7 +404,7 @@ describe("sidebar projection memo", () => {
       canDisplay: () => true,
     });
     try {
-      await settleLitElement(sidebar);
+      await settleBridgeElement(sidebar);
       expect(sidebar.getRouteSessionKey()).toBe(created.key);
       expect(sidebar.findSidebarSessionByKey(old.key)?.visuallyActive).toBe(false);
       expect(sidebar.querySelector(".skeleton")).toBeNull();
@@ -415,18 +415,18 @@ describe("sidebar projection memo", () => {
         displayName: "Accepted title",
         canDisplay: () => true,
       });
-      await settleLitElement(sidebar);
+      await settleBridgeElement(sidebar);
       // The local accepted title never paints a stand-in row.
       expect(sidebar.textContent).not.toContain("Accepted title");
       publish([created, old]);
-      await settleLitElement(sidebar);
+      await settleBridgeElement(sidebar);
       const listed = row(created.key);
       expect(listed?.classList.contains("sidebar-recent-session--naming")).toBe(true);
       expect(listed?.querySelector('[aria-busy="true"]')).not.toBeNull();
       expect(sidebar.querySelector(".skeleton")).toBeNull();
       expect(context.chatSubmissions.readAcceptedCreate()).toBeUndefined();
       publish([{ ...created, label: "Release review", titlePending: false }, old]);
-      await settleLitElement(sidebar);
+      await settleBridgeElement(sidebar);
       expect(row(created.key)).toBe(listed);
       expect(listed?.classList.contains("sidebar-recent-session--naming")).toBe(false);
       expect(listed?.querySelector('[aria-busy="true"]')).toBeNull();
@@ -448,7 +448,7 @@ describe("sidebar projection memo", () => {
       { ...first, label: "Renamed first" },
       second,
     ]);
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(row(first.key)?.textContent).toContain("Renamed first");
     expect(projectHome.mock.results.at(-1)?.value.lastMessagePreview).toBe("Home after");
     const firstRow = row(first.key);
@@ -475,7 +475,7 @@ describe("sidebar projection memo", () => {
     expect(secondRow?.querySelector("a")?.getAttribute("aria-current")).toBe("page");
     expect(describeState).not.toHaveBeenCalled();
     publish([home, { ...first, hasActiveRun: true, unread: true }, second]);
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(describeState).toHaveBeenCalled();
     expect(row(first.key)?.querySelector(".sr-only")?.textContent).toContain("Unread");
 
@@ -516,17 +516,17 @@ describe("sidebar projection memo", () => {
           { threadId: "adopted-thread", sessionKey: target.key, name: "Adopted catalog thread" },
         ]).catalogs;
         sidebar.invalidate();
-        await settleLitElement(sidebar);
+        await settleBridgeElement(sidebar);
         expect(row(target.key)?.hasAttribute("data-catalog-session-key")).toBe(true);
         sidebar.sessionData.sessionResultsByAgent = {
           work: { ...cachedResult, sessions: [snoozed] },
         };
         sidebar.invalidate();
       }
-      await settleLitElement(sidebar);
+      await settleBridgeElement(sidebar);
       expect(row(target.key) !== null).toBe(statusFilter === "snoozed");
       sidebar.invalidate();
-      await settleLitElement(sidebar);
+      await settleBridgeElement(sidebar);
       await advanceSidebarTime(sidebar, 999);
       expect(row(target.key) !== null).toBe(statusFilter === "snoozed");
       await advanceSidebarTime(sidebar, 2);
@@ -545,7 +545,7 @@ describe("sidebar projection memo", () => {
     const second = session("second-wake", { snoozedUntil: 12_000, snoozedAt: 9_000 });
     const { sidebar, row, sessions } = await mount([first, second]);
     sidebar.sessionsStatusFilter = "snoozed";
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(row(first.key)).not.toBeNull();
     expect(row(second.key)).not.toBeNull();
     const reads = sessions.list.mock.calls.length;
@@ -601,7 +601,7 @@ describe("sidebar projection memo", () => {
     const parent = sidebar.hostElement.parentElement!;
     sidebar.hostElement.remove();
     parent.append(sidebar.hostElement);
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(attention("question")).not.toBeNull();
     await update(sidebar, () =>
       gateway.publishEvent("question.resolved", { id: "question-memo", status: "cancelled" }),
@@ -643,18 +643,18 @@ describe("sidebar projection memo", () => {
         text,
       });
     narrate("First activity");
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(row(target.key)?.textContent).toContain("First activity");
     await vi.advanceTimersByTimeAsync(500);
     narrate("Second activity");
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(row(target.key)?.textContent).toContain("First activity");
     const parent = sidebar.hostElement.parentElement!;
     sidebar.hostElement.remove();
     parent.append(sidebar.hostElement);
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     narrate("Second activity");
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     projectRows.mockClear();
     const sections = vi.spyOn(SidebarSessionProjection.prototype, "project");
     await advanceSidebarTime(sidebar, 1_499);

@@ -17,8 +17,8 @@ import {
   successfulSessionPatch,
 } from "../app-sidebar.ts";
 import { closeArchiveUndoToast } from "../archive-undo-window.ts";
-import { settleLitElement } from "../lit-settle.ts";
 import { menuItem } from "../session-menu.ts";
+import { settleBridgeElement } from "../settle-bridge.ts";
 import { waitForFast } from "../wait-for.ts";
 import {
   click,
@@ -194,7 +194,7 @@ describe("AppSidebar catalog session rows", () => {
     await sidebar.updateComplete;
     await vi.advanceTimersByTimeAsync(0);
     vi.advanceTimersToNextFrame();
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     const navigate = vi.fn();
     sidebar.onNavigate = navigate;
     return { navigate, dom: sidebarDriver(sidebar) };

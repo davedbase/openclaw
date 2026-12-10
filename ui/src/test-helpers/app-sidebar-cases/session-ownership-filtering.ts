@@ -9,7 +9,7 @@ import {
   type SidebarLifecycleState,
 } from "../app-sidebar.ts";
 import { sessionListResult } from "../chat-model.ts";
-import { settleLitElement } from "../lit-settle.ts";
+import { settleBridgeElement } from "../settle-bridge.ts";
 import { waitForFast } from "../wait-for.ts";
 import "../../components/app-sidebar.tsx";
 
@@ -292,7 +292,7 @@ describe("AppSidebar session ownership filtering", () => {
     ];
     sidebar.sessionData.requestSessionDataUpdate();
     harness.publishList({ result, agentId: "main" });
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
 
     expect(sidebar.querySelector(`[data-session-key="${backingSessionKey}"]`)).not.toBeNull();
     expect(sidebar.textContent).toContain("External unowned session");
@@ -306,7 +306,7 @@ describe("AppSidebar session ownership filtering", () => {
       agentId: "main",
     });
     await sidebar.sessionData.refreshSidebarSessions();
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(sidebar.querySelector(`[data-session-key="${backingSessionKey}"]`)).toBeNull();
     expect(sidebar.textContent).not.toContain("External unowned session");
   });
@@ -487,7 +487,7 @@ describe("AppSidebar session ownership filtering", () => {
         },
       ]),
     });
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     sidebar
       .querySelector<HTMLButtonElement>(`[data-child-session-toggle="${navigationParentKey}"]`)!
       .click();

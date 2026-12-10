@@ -15,7 +15,7 @@ import {
 } from "./app-sidebar.ts";
 import { createApplicationContextProvider } from "./application-context.ts";
 import { createTestGatewayClient } from "./gateway-client.ts";
-import { settleLitElement } from "./lit-settle.ts";
+import { settleBridgeElement } from "./settle-bridge.ts";
 
 export const viewer = { type: "human" as const, id: "viewer", label: "Viewer" };
 export const other = { type: "human" as const, id: "other", label: "Other" };
@@ -111,9 +111,9 @@ export async function withOwnerSidebar(
   provider.append(sidebar.hostElement);
   document.body.append(provider);
   const settle = async () => {
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     await nextTurn();
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
   };
   try {
     sidebar.connected = true;

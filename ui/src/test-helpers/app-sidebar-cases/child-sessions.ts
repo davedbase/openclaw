@@ -16,7 +16,7 @@ import {
   type SidebarLifecycleState,
 } from "../app-sidebar.ts";
 import { createGatewayRequestMock, createTestGatewayClient } from "../gateway-client.ts";
-import { settleLitElement } from "../lit-settle.ts";
+import { settleBridgeElement } from "../settle-bridge.ts";
 import { waitForFast } from "../wait-for.ts";
 import "../../components/app-sidebar.tsx";
 
@@ -82,7 +82,7 @@ describe("AppSidebar agent chip", () => {
         label: "Plan release",
       }),
     });
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
 
     const toggle = sidebar.querySelector<HTMLButtonElement>("[data-child-session-toggle]");
     expect(toggle?.textContent?.trim()).toContain("2");
@@ -188,7 +188,7 @@ describe("AppSidebar agent chip", () => {
     harness.publishList({
       result: parentResult(["agent:worker:child"], 2, { label: "Parent task" }),
     });
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
 
     const toggle = sidebar.querySelector<HTMLButtonElement>("[data-child-session-toggle]");
     toggle!.click();
@@ -217,7 +217,7 @@ describe("AppSidebar agent chip", () => {
     harness.publishList({
       result: parentResult(["agent:worker:first", "agent:worker:second"], 10),
     });
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expandChildren(sidebar);
 
     await waitForFast(() => expect(harness.list).toHaveBeenCalledTimes(2));
@@ -244,7 +244,7 @@ describe("AppSidebar agent chip", () => {
         result: parentResult([firstChild.key, secondChild.key], ts, { updatedAt: ts }),
       });
     publishParent(10);
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expandChildren(sidebar);
 
     await waitForFast(() => expect(harness.list).toHaveBeenCalledTimes(2));
@@ -256,7 +256,7 @@ describe("AppSidebar agent chip", () => {
     );
 
     publishParent(11);
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(harness.list).toHaveBeenCalledTimes(2);
     expect(sidebar.querySelector('[data-child-session-error="agent:main:parent"]')).not.toBeNull();
 
@@ -276,7 +276,7 @@ describe("AppSidebar agent chip", () => {
     original.list.mockReturnValue(stale.promise);
     const { provider, sidebar } = await mountSidebar(gateway, original.sessions);
     original.publishList({ result: parentResult(["agent:worker:child"], 2) });
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expandChildren(sidebar);
     await waitForFast(() => expect(original.list).toHaveBeenCalledOnce());
 

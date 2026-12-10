@@ -3,7 +3,7 @@ import type { GatewayBrowserClient } from "../../api/gateway.ts";
 import { focusSidebarPersonWithKeyboard, selectSidebarView } from "../app-sidebar-setup.ts";
 import { createGatewayHarness, createSessionsHarness, mountSidebar } from "../app-sidebar.ts";
 import { domProbe } from "../dom-probe.ts";
-import { settleLitElement } from "../lit-settle.ts";
+import { settleBridgeElement } from "../settle-bridge.ts";
 import "../../components/app-sidebar.tsx";
 
 await import("../../components/solid/viewer-facepile.tsx");
@@ -87,17 +87,17 @@ it("AppSidebar person activity card projects authorized facts and keeps links st
       ],
     })),
   });
-  await settleLitElement(sidebar);
+  await settleBridgeElement(sidebar);
   const trigger = sidebar.querySelector<HTMLElement>(".sidebar-online__person")!;
   focusSidebarPersonWithKeyboard(trigger);
   await vi.dynamicImportSettled();
-  await settleLitElement(sidebar);
+  await settleBridgeElement(sidebar);
   const card = cardElement()!;
   const view = domProbe(card);
   expect(view.query(".person-activity-card__session")).toBeNull();
   sessions.publishList({ result });
   await activityQuery?.refresh();
-  await settleLitElement(sidebar);
+  await settleBridgeElement(sidebar);
   expect(view.text(".person-activity-card__status")?.trim()).toMatch(/^Online · .+ local time$/);
   expect(view.query(".person-activity-card__clock")?.getAttribute("title")).toBe("Pacific/Chatham");
   const sections = view.all("section");
@@ -130,7 +130,7 @@ it("AppSidebar person activity card projects authorized facts and keeps links st
     if (cardElement()) {
       await activityQuery?.refresh();
     }
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(links()).toEqual(expected);
   };
   const initial = links();
@@ -161,7 +161,7 @@ it("AppSidebar person activity card projects authorized facts and keeps links st
     trigger.blur();
     trigger.focus();
     await activityQuery?.refresh();
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
   };
   escape();
   expect(cardElement()).toBeNull();

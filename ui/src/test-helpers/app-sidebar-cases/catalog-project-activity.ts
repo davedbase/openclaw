@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { SessionCatalogSession } from "../../../../packages/gateway-protocol/src/index.ts";
 import type { GatewayBrowserClient } from "../../api/gateway.ts";
 import { catalogPage, createGateway, createSessions, mountSidebar } from "../app-sidebar.ts";
-import { settleLitElement } from "../lit-settle.ts";
+import { settleBridgeElement } from "../settle-bridge.ts";
 import "../../components/app-sidebar.tsx";
 
 const collapsedKey = "openclaw:sidebar:sessions:collapsed-sections";
@@ -26,7 +26,7 @@ async function mountCatalog(
     }));
     sidebar.sessionData.sessionCatalogs = catalogs;
     sidebar.sessionData.requestSessionDataUpdate();
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
   };
   await setCatalog();
   const group = (key: string) =>

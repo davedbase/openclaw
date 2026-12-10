@@ -5,7 +5,7 @@ import type { ApplicationGatewaySnapshot } from "../../app/context.ts";
 import { reconcileSessionChanged } from "../../lib/sessions/reconcile.ts";
 import { createGatewayHarness, createSessionsHarness, mountSidebar } from "../app-sidebar.ts";
 import { sessionListResult } from "../chat-model.ts";
-import { settleLitElement } from "../lit-settle.ts";
+import { settleBridgeElement } from "../settle-bridge.ts";
 import { waitForFast } from "../wait-for.ts";
 import { settleRoster } from "./roster.test-support.ts";
 
@@ -29,7 +29,7 @@ describe("AppSidebar session indicators", () => {
         color: "purple",
       }).result,
     });
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(row()?.classList.contains("sidebar-recent-session--colored")).toBe(true);
     expect(row()?.style.getPropertyValue("--session-color")).toBe("var(--session-color-purple)");
     sessions.publish({
@@ -38,7 +38,7 @@ describe("AppSidebar session indicators", () => {
         color: null,
       }).result,
     });
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(row()?.classList.contains("sidebar-recent-session--colored")).toBe(false);
     expect(row()?.style.getPropertyValue("--session-color")).toBe("");
   });
@@ -78,7 +78,7 @@ describe("AppSidebar session indicators", () => {
         icon: null,
       }).result,
     });
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(svgRow()?.querySelector(".session-glyph__icon")).toBeNull();
   });
 
@@ -416,7 +416,7 @@ describe("AppSidebar session indicators", () => {
         ],
       },
     });
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     sidebar.querySelector<HTMLButtonElement>("[data-child-session-toggle]")!.click();
     await waitForFast(() =>
       expect(sidebar.querySelectorAll(".sidebar-recent-session--child")).toHaveLength(4),

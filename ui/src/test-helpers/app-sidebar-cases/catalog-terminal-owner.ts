@@ -9,12 +9,12 @@ import type { ApplicationGatewaySnapshot } from "../../app/context.ts";
 import { CATALOG_SESSION_CONTINUED_EVENT } from "../../lib/sessions/catalog-key.ts";
 import "../../lib/toast-host.tsx";
 import { catalogPage, createGatewayHarness, createSessions, mountSidebar } from "../app-sidebar.ts";
-import { settleLitElement } from "../lit-settle.ts";
 import {
   answerConfirmDialog,
   installDialogPolyfill,
   waitForConfirmDialogActions,
 } from "../modal-dialog.ts";
+import { settleBridgeElement } from "../settle-bridge.ts";
 import "../../components/app-sidebar.tsx";
 
 function catalogList(
@@ -123,7 +123,7 @@ describe("AppSidebar catalog terminal ownership", () => {
       expect(sidebar.querySelectorAll(`[data-session-key="${adoptedKey}"]`)).toHaveLength(1);
       adopt();
     }
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     const rows = sidebar.querySelectorAll(`[data-session-key="${adoptedKey}"]`);
     expect(rows).toHaveLength(1);
     expect(rows[0]?.closest(catalogSelector)).not.toBeNull();

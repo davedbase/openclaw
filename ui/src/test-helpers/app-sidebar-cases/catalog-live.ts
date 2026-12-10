@@ -20,7 +20,7 @@ import {
   type TestSessionMenu,
 } from "../app-sidebar.ts";
 import { domProbe } from "../dom-probe.ts";
-import { settleLitElement } from "../lit-settle.ts";
+import { settleBridgeElement } from "../settle-bridge.ts";
 import "../../components/app-sidebar.tsx";
 import { catalogGateway, mountCatalog, settleCatalog } from "./compact.test-support.ts";
 
@@ -129,7 +129,7 @@ describe("AppSidebar session catalog pagination", () => {
       },
     ];
     sidebar.sessionData.requestSessionDataUpdate();
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
 
     const section = dom.query(`[data-session-section="catalog:${id}"]`);
     expect(section?.querySelector(".sidebar-session-catalog-new")).toBeNull();
@@ -197,7 +197,7 @@ describe("AppSidebar session catalog pagination", () => {
     data.sessionsResult = backingResult;
     data.sessionResultsByAgent = { main: backingResult };
     data.requestSessionDataUpdate();
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
 
     expect(dom.all(`.sidebar-agent-section__body ${rowSelector}`)).toHaveLength(0);
     expect(dom.all(`[data-session-section="catalog:claude"] ${rowSelector}`)).toHaveLength(1);
@@ -229,7 +229,7 @@ describe("AppSidebar session catalog pagination", () => {
       sessions: runningRows,
     };
     sessions.publish({ result: runningResult });
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
 
     const runningCatalogSection = dom.query('[data-session-section="catalog:claude"]');
     expectRunIndicators(runningCatalogSection, `${rowSelector}.session-row-host--running`, true);
@@ -245,7 +245,7 @@ describe("AppSidebar session catalog pagination", () => {
         stream: "lifecycle",
         data: { phase },
       });
-      await settleLitElement(sidebar);
+      await settleBridgeElement(sidebar);
       expect(
         sessions.sessions.state.result?.sessions.find((row) => row.key === backingSessionKey)
           ?.hasActiveRun,
@@ -260,7 +260,7 @@ describe("AppSidebar session catalog pagination", () => {
         sessions: patchRows(runningRows, { hasActiveRun: false, activeRunIds: [], status: "done" }),
       },
     });
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     const settledSection = dom.query('[data-session-section="catalog:claude"]');
     expect(settledSection).not.toBeNull();
     expect(settledSection!.querySelector(rowSelector)).not.toBeNull();
@@ -303,7 +303,7 @@ describe("AppSidebar session catalog pagination", () => {
       agentId: "main",
       catalog,
     } satisfies SessionsCatalogHostEvent);
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
 
     expect(sidebar.textContent).toContain("Fast host");
     expect(request).toHaveBeenCalledTimes(1);
@@ -359,7 +359,7 @@ describe("AppSidebar session catalog pagination", () => {
         ],
       },
     } satisfies SessionsCatalogHostEvent);
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
 
     expect(sidebar.textContent).toContain("Eventually ready");
     pendingTimeout.resolve(finalPage);

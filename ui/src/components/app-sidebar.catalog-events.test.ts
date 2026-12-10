@@ -13,9 +13,9 @@ import {
   type GatewayRequestMock,
 } from "../test-helpers/gateway-client.ts";
 import { gatewayHelloForMethods } from "../test-helpers/gateway-methods.ts";
-import { settleLitElement } from "../test-helpers/lit-settle.ts";
-import "../test-helpers/app-sidebar-suite.ts";
 import { mockDocumentVisibility as visibilityFixture } from "../test-helpers/mock-cleanup.ts";
+import "../test-helpers/app-sidebar-suite.ts";
+import { settleBridgeElement } from "../test-helpers/settle-bridge.ts";
 import "./app-sidebar.tsx";
 
 // Capture JSDOM's frame owner before the sidebar fixture installs its scheduler.
@@ -50,7 +50,7 @@ async function mountTab(
     createSessions("main", ["agent:main:main"]),
   );
   sidebar.connected = true;
-  await settleLitElement(sidebar);
+  await settleBridgeElement(sidebar);
   await vi.advanceTimersByTimeAsync(0);
   expect(request).toHaveBeenCalledTimes(1);
   return { sidebar, gateway, request };
@@ -98,7 +98,7 @@ describe("AppSidebar catalog event refresh", () => {
     }
     const { sidebar } = await mountTab(request);
     await sidebar.sessionData.refreshSessionCatalogs();
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(sidebar.textContent).toContain("Stable catalog");
     expect(sidebar.sessionData.sessionCatalogRefreshStatus.error).toBeNull();
     if (outcome === "recovered") {
@@ -108,7 +108,7 @@ describe("AppSidebar catalog event refresh", () => {
       }
       await advance(request, 999, 2);
       await vi.advanceTimersByTimeAsync(1);
-      await settleLitElement(sidebar);
+      await settleBridgeElement(sidebar);
       expect(request).toHaveBeenCalledTimes(3);
       expect(sidebar.textContent).toContain("Updated catalog");
       expect(sidebar.sessionData.sessionCatalogRefreshStatus.error).toBeNull();
@@ -119,7 +119,7 @@ describe("AppSidebar catalog event refresh", () => {
         await advance(request, delay - 1, requests);
         await advance(request, 1, requests + 1);
       }
-      await settleLitElement(sidebar);
+      await settleBridgeElement(sidebar);
       expect(sidebar.textContent).toContain("Stable catalog");
       expect(sidebar.sessionData.sessionCatalogRefreshStatus).toMatchObject({
         error: expect.any(String),
@@ -146,7 +146,7 @@ describe("AppSidebar catalog event refresh", () => {
     );
     const { sidebar } = await mountTab(request);
     await vi.advanceTimersByTimeAsync(180_000);
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(
       sidebar.querySelector('.sidebar-session-empty-hint--startup[role="status"]')?.textContent,
     ).toContain("Starting up");
@@ -162,7 +162,7 @@ describe("AppSidebar catalog event refresh", () => {
       }),
     );
     await vi.advanceTimersByTimeAsync(5_000);
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(sidebar.textContent).not.toContain("Starting up");
     expect(sidebar.querySelector(".sidebar-session-catalog-error")?.textContent).toContain(
       "Inspection failed. Run openclaw doctor --fix.",

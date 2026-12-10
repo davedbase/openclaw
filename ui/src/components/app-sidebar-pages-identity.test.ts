@@ -17,7 +17,7 @@ import {
   mountSidebarContext,
   type SidebarLifecycleState,
 } from "../test-helpers/app-sidebar.ts";
-import { settleLitElement } from "../test-helpers/lit-settle.ts";
+import { settleBridgeElement } from "../test-helpers/settle-bridge.ts";
 
 const dailyKey = "plugin:briefing/daily";
 const fleetKey = "plugin:fleet/overview";
@@ -147,7 +147,7 @@ describe("Pages navigation identity", () => {
       } else {
         publishTab();
       }
-      await settleLitElement(sidebar);
+      await settleBridgeElement(sidebar);
       for (const { key, entry: previous } of before) {
         expectRetained(previous, pageEntry(sidebar, key));
       }
@@ -160,7 +160,7 @@ describe("Pages navigation identity", () => {
     const { sidebar } = await fixture();
     const usage = pageEntry(sidebar, "route:usage");
     sidebar.activeRouteId = "usage";
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(usage.link.getAttribute("aria-current")).toBe("page");
     expect(usage.link.classList.contains("nav-item--active")).toBe(true);
     expect(pageEntry(sidebar, dailyKey).link.hasAttribute("aria-current")).toBe(false);
@@ -172,24 +172,24 @@ describe("Pages navigation identity", () => {
     sidebar.onUpdateSidebarEntries = (entries) => {
       sidebar.sidebarEntries = entries;
     };
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     const pin = usage.row.parentElement!.querySelector<HTMLButtonElement>(".sidebar-pages__pin")!;
     pin.click();
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(sidebar.sidebarEntries).toEqual(["route:usage"]);
     expect(pin.getAttribute("aria-label")).toContain("Unpin");
     pin.click();
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(sidebar.sidebarEntries).toEqual([]);
     onTestFinished(() => i18n.setLocale("en"));
     await i18n.setLocale("de");
     await vi.waitFor(() => expect(usage.label.textContent).toBe("Nutzung"));
     sidebar.enabledRouteIds = ["meetings"];
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(pageRow(sidebar, "route:usage")).toBeNull();
     const meetings = pageEntry(sidebar, "route:meetings");
     sidebar.enabledRouteIds = ["meetings", "usage"];
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(pageEntry(sidebar, "route:meetings").row).toBe(meetings.row);
     expect(pageEntry(sidebar, "route:usage").link.getAttribute("aria-current")).toBe("page");
   });
@@ -204,7 +204,7 @@ describe("Pages navigation identity", () => {
       ["worktrees", "Worktrees"],
     ] as const) {
       publishTab({ placement: `route:${route}` });
-      await settleLitElement(sidebar);
+      await settleBridgeElement(sidebar);
       const entry = pageEntry(sidebar, dailyKey);
       firstRow ??= entry.row;
       expect(entry.row).toBe(firstRow);
@@ -224,7 +224,7 @@ describe("Pages navigation identity", () => {
     const { sidebar } = state;
     const daily = pageEntry(sidebar, dailyKey);
     state.publishTab({ label: "Weekly work briefing", icon: "circle" });
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     const changed = pageEntry(sidebar, dailyKey);
     expectRetained(daily, changed);
     expect(changed.label.textContent).toBe("Weekly work briefing");
@@ -235,15 +235,15 @@ describe("Pages navigation identity", () => {
     expect(state.openPage).toHaveBeenCalledExactlyOnceWith({ id: "overview" });
     state.registrations.navigation = [];
     state.notifyPlugins();
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(runtime.row.isConnected).toBe(false);
     expect(pageRow(sidebar, fleetKey)).toBeNull();
     state.registrations.navigation = [state.fleet];
     state.notifyPlugins();
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(pageEntry(sidebar, fleetKey).label.textContent).toBe("OpenClaw Fleet");
     state.provider.remove();
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(state.listeners.size).toBe(0);
     expect(daily.row.isConnected).toBe(false);
   });

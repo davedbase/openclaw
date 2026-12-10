@@ -30,8 +30,8 @@ import {
   createGatewayRequestMock,
   createTestGatewayClient,
 } from "../test-helpers/gateway-client.ts";
-import { settleLitElement } from "../test-helpers/lit-settle.ts";
 import { menuItemLabels, openSubmenu } from "../test-helpers/session-menu.ts";
+import { settleBridgeElement } from "../test-helpers/settle-bridge.ts";
 import "../test-helpers/app-sidebar-suite.ts";
 import {
   SIDEBAR_SESSION_PAGE_SIZE,
@@ -54,7 +54,7 @@ const localPageButton = (sidebar: HTMLElement) =>
   });
 
 async function expectHint(sidebar: Roster["sidebar"], visible = false) {
-  await settleLitElement(sidebar);
+  await settleBridgeElement(sidebar);
   expect(sidebar.textContent?.includes(hint)).toBe(visible);
 }
 
@@ -106,7 +106,7 @@ async function useSidebarMode(
   mode: "chip" | "roster",
 ) {
   sidebar.sidebarAgentsMode = mode;
-  await settleLitElement(sidebar);
+  await settleBridgeElement(sidebar);
   if (mode === "roster") {
     await vi.waitFor(() =>
       expect(rosterActivityStore(context).snapshot).toMatchObject({
@@ -114,7 +114,7 @@ async function useSidebarMode(
         result: expect.anything(),
       }),
     );
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
   }
 }
 
@@ -231,7 +231,7 @@ describe("sidebar session feedback", () => {
       try {
         sidebar.connected = true;
         sidebar.setSessionSortMode("updated");
-        await settleLitElement(sidebar);
+        await settleBridgeElement(sidebar);
         await vi.waitFor(expectRoster);
         expect.soft(filteredSidebarReads()).toEqual([]);
         await vi.waitFor(() => expect(sessions.state.groups).toEqual(groups));
@@ -241,7 +241,7 @@ describe("sidebar session feedback", () => {
         const menuSession = sidebar.findSidebarMenuSessionByKey("agent:main:mine");
         expect(menuSession).toBeDefined();
         sidebar.sidebarMenus.openSessionMenu(menuSession!, 0, 0);
-        await settleLitElement(sidebar);
+        await settleBridgeElement(sidebar);
         const menu = await sessionMenu(sidebar);
         expect.soft(menuItemLabels(menu)).toContain("Review My project");
         const groupMenu = await openSubmenu(menu, "Move to group");
@@ -249,13 +249,13 @@ describe("sidebar session feedback", () => {
         sidebar.sidebarMenus.closeSessionMenu();
 
         sidebar.sidebarAgentsMode = "chip";
-        await settleLitElement(sidebar);
+        await settleBridgeElement(sidebar);
         await vi.waitFor(() => expect(sessionKeys(sidebar)).toEqual(expectedKeys));
         expect(filteredSidebarReads().length).toBeGreaterThan(0);
         request.mockClear();
 
         sidebar.sidebarAgentsMode = "roster";
-        await settleLitElement(sidebar);
+        await settleBridgeElement(sidebar);
         await vi.waitFor(expectRoster);
         expect(sidebar.sidebarSessionOwnerFilter()).toEqual({
           ownerId: involvingMe ? null : viewer,
@@ -265,17 +265,17 @@ describe("sidebar session feedback", () => {
 
         failRoster = true;
         await rosterActivityStore(context).refresh();
-        await settleLitElement(sidebar);
+        await settleBridgeElement(sidebar);
         expect(sidebar.querySelector(".sidebar-agent-roster__link")).not.toBeNull();
         failRoster = false;
         await rosterActivityStore(context).refresh();
-        await settleLitElement(sidebar);
+        await settleBridgeElement(sidebar);
         expect(sidebar.querySelector(".sidebar-agent-roster__link")).toBeNull();
         expectRoster();
 
         sidebar.setSessionOwnerFilter(null);
         sidebar.sidebarAgentsMode = "chip";
-        await settleLitElement(sidebar);
+        await settleBridgeElement(sidebar);
         await vi.waitFor(() => expect(sessionKeys(sidebar)).toEqual(rows.map((row) => row.key)));
         expect(sidebar.knownSessionGroups()).toEqual(groups);
         expect(sidebar.knownSectionOrder()).toEqual(sectionOrder);
@@ -303,18 +303,18 @@ describe("sidebar session feedback", () => {
     await selectFilter(sidebar, "status:all");
     sidebar.activeRouteId = "chat";
     sidebar.sessionKey = keys.at(-1)!;
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     const localMore = await localPageButton(sidebar);
     expect(sidebar.querySelector(pagination)).toBeNull();
     localMore.click();
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(sidebar.querySelectorAll("[data-session-key]")).toHaveLength(keys.length);
     await vi.waitFor(() => expect(sidebar.querySelector(pagination)).not.toBeNull());
     const button = () => sidebar.querySelector<HTMLButtonElement>(pagination)!;
     const focusedButton = button();
     focusedButton.focus();
     sidebar.sessionKey = keys.at(-2)!;
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(button()).toBe(focusedButton);
     expect(document.activeElement).toBe(focusedButton);
     let pending = createDeferred<typeof first>();
@@ -323,7 +323,7 @@ describe("sidebar session feedback", () => {
     expect(button().disabled).toBe(false);
     button().click();
     button().click(); // The owner is already pending before the renderer applies disabled.
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(button().disabled).toBe(true);
     expect(button().getAttribute("aria-busy")).toBe("true");
     button().click();
@@ -338,7 +338,7 @@ describe("sidebar session feedback", () => {
     expect(sidebar.textContent).toContain("Fixture page failed");
     pending = createDeferred<typeof first>();
     button().click();
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(button().disabled).toBe(true);
     expect(harness.list).toHaveBeenCalledTimes(2);
     pending.resolve({
@@ -369,14 +369,14 @@ describe("sidebar session feedback", () => {
     const pending = createDeferred<typeof harness.sessions.state.result>();
     harness.list.mockImplementation(async () => (await pending.promise)!);
     setSessionsGrouping(sidebar.sessionOrganizer, "none");
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     // Reveal the held flat page before activating its remote continuation.
     const reveal = await localPageButton(sidebar);
     reveal.click();
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     sidebar.querySelector<HTMLButtonElement>(pagination)!.click();
     setSessionsGrouping(sidebar.sessionOrganizer, "category");
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     pending.resolve({
       ...harness.sessions.state.result!,
       hasMore: false,
@@ -442,7 +442,7 @@ describe("sidebar session feedback", () => {
 
     reply(async () => catalogPage([]));
     await sidebar.sessionData.loadMoreSessionCatalog("codex");
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(sidebar.sessionData.sessionCatalogs[0]?.pending).toBeUndefined();
     expect(sidebar.sessionData.sessionCatalogs[0]?.hosts[0]?.pending).toBeUndefined();
     expect(sidebar.sessionData.sessionCatalogs[0]?.hosts[0]?.nextCursor).toBeUndefined();
@@ -464,7 +464,7 @@ describe("sidebar session feedback", () => {
     reply(async () => ({ catalogs: [catalog] }));
     enableCatalog();
     await sidebar.sessionData.refreshSessionCatalogs();
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(sidebar.textContent).not.toContain(hint);
   });
 

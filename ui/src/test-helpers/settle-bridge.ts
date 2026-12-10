@@ -1,8 +1,9 @@
 type UpdatingElement = { updateComplete: Promise<boolean> };
 
-// Settling a Lit tree needs two things that a fixed number of awaits only approximates:
-// pending promise chains (a route loader, a provider fetch) must get microtask turns to
-// resolve, and Lit resolves `updateComplete` to false when that update scheduled another.
+// Settling a Solid bridge tree needs two things that a fixed number of awaits only
+// approximates: pending promise chains (a route loader, a provider fetch) must get microtask
+// turns to resolve, and a bridge element's `updateComplete` (ui/src/lib/solid-bridge.ts)
+// resolves to false when its `updateComplete` hook reports the update unfinished.
 // A fixed pump returns while work remains, and a test that then asserts on a timer armed
 // by the missing cycle becomes order-dependent: the timer is armed inside the following
 // advanceTimersByTime window instead of at mount, so an exact deadline assertion misses.
@@ -25,7 +26,7 @@ const MIN_DRAIN_ROUNDS = 5;
 const MAX_UPDATE_CYCLES = 50;
 const SETTLED_ROUNDS_REQUIRED = 2;
 
-export async function settleLitElement(element: UpdatingElement): Promise<void> {
+export async function settleBridgeElement(element: UpdatingElement): Promise<void> {
   let settledRounds = 0;
   for (let cycle = 1; cycle <= MAX_UPDATE_CYCLES; cycle += 1) {
     await Promise.resolve();
@@ -35,12 +36,12 @@ export async function settleLitElement(element: UpdatingElement): Promise<void> 
     }
   }
   throw new Error(
-    `Lit element still scheduling updates after ${MAX_UPDATE_CYCLES} cycles; it is likely in a render loop.`,
+    `Bridge element still scheduling updates after ${MAX_UPDATE_CYCLES} cycles; it is likely in a render loop.`,
   );
 }
 
-export async function settleLitElements(elements: Iterable<UpdatingElement>): Promise<void> {
+export async function settleBridgeElements(elements: Iterable<UpdatingElement>): Promise<void> {
   for (const element of elements) {
-    await settleLitElement(element);
+    await settleBridgeElement(element);
   }
 }

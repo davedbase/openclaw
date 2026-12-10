@@ -24,7 +24,7 @@ import {
   gatewayHelloForMethods,
   SESSION_MUTATION_TEST_METHODS,
 } from "../test-helpers/gateway-methods.ts";
-import { settleLitElement } from "../test-helpers/lit-settle.ts";
+import { settleBridgeElement } from "../test-helpers/settle-bridge.ts";
 import { waitForFast } from "../test-helpers/wait-for.ts";
 import { childToggle, mountRoster } from "./app-sidebar-freshness.test-support.ts";
 import {
@@ -42,7 +42,7 @@ const makeRow = (key: string, fields: Partial<GatewaySessionRow>): GatewaySessio
 });
 async function advance(sidebar: SidebarLifecycleState, ms = 50) {
   await vi.advanceTimersByTimeAsync(ms);
-  await settleLitElement(sidebar);
+  await settleBridgeElement(sidebar);
 }
 function mountSessionRoster(
   list: (params: Query) => unknown,
@@ -88,7 +88,7 @@ describe("AppSidebar automatic list scope replacement", () => {
       vi.stubGlobal("requestAnimationFrame", framesClock.request);
       vi.stubGlobal("cancelAnimationFrame", framesClock.cancel);
       setSessionsStatusFilter(sidebar.sessionOrganizer, "archived");
-      await settleLitElement(sidebar);
+      await settleBridgeElement(sidebar);
       expect(sidebar.textContent).not.toContain(archivedRow.displayName);
 
       const published = deferred();
@@ -103,7 +103,7 @@ describe("AppSidebar automatic list scope replacement", () => {
       pending.resolve(response);
       await published.promise;
       framesClock.flush(performance.now());
-      await settleLitElement(sidebar);
+      await settleBridgeElement(sidebar);
       expect(sidebar.textContent).toContain(archivedRow.displayName);
     } finally {
       unsubscribe?.();
@@ -144,13 +144,13 @@ describe("AppSidebar automatic list scope replacement", () => {
     context.connectionBootstrap.setForegroundRoute(undefined);
     sidebar.activeRouteId = "chat";
     sidebar.sessionKey = previousParent.key;
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(parents).toEqual([]);
 
     roots = [previousParent, nextParent, mainParent];
     sidebar.sessionKey = nextParent.key;
     await sessions.refresh({ agentId: "main", force: true });
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(parents).toEqual([]);
     expect(childToggle(sidebar, previousParent.key)?.getAttribute("aria-expanded")).toBe("false");
 
@@ -158,7 +158,7 @@ describe("AppSidebar automatic list scope replacement", () => {
     await waitForFast(() =>
       expect(parents).toEqual(expect.arrayContaining([nextParent.key, mainParent.key])),
     );
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(parents).toHaveLength(2);
     expect(sidebar.sessionData.childSessionRowsByParent[previousParent.key]).toBeUndefined();
     expect(sidebar.sessionData.childSessionRowsByParent[mainParent.key]?.[0]?.key).toBe(
@@ -167,7 +167,7 @@ describe("AppSidebar automatic list scope replacement", () => {
     const expand = childToggle(sidebar, nextParent.key);
     expect(expand?.getAttribute("aria-expanded")).toBe("false");
     expand!.click();
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(sidebar.textContent).toContain(`${nextParent.key} child`);
     expect(parents).toHaveLength(2);
   });
@@ -194,16 +194,16 @@ describe("AppSidebar automatic list scope replacement", () => {
     });
     try {
       sidebar.connected = true;
-      await settleLitElement(sidebar);
+      await settleBridgeElement(sidebar);
       setSessionsStatusFilter(sidebar.sessionOrganizer, "archived");
       await vi.advanceTimersByTimeAsync(0);
-      await settleLitElement(sidebar);
+      await settleBridgeElement(sidebar);
       expect(sidebar.textContent).toContain("Main archived 1");
 
       context.connectionBootstrap.setForegroundRoute("agent:research:pending");
       context.agentSelection.set("main");
       context.agentSelection.set("research", { background: true });
-      await settleLitElement(sidebar);
+      await settleBridgeElement(sidebar);
       await vi.advanceTimersByTimeAsync(50);
       expect(targets).toEqual(["main"]);
       expect(sidebar.textContent).not.toContain("Main archived 1");
@@ -212,7 +212,7 @@ describe("AppSidebar automatic list scope replacement", () => {
       expect(targets).toEqual(["main", "research"]);
       context.connectionBootstrap.setForegroundRoute("agent:main:pending");
       context.agentSelection.set("main");
-      await settleLitElement(sidebar);
+      await settleBridgeElement(sidebar);
       await vi.advanceTimersByTimeAsync(50);
       previous.resolve(archived("research", "Stale Research archived"));
       await advance(sidebar);
@@ -269,7 +269,7 @@ describe("AppSidebar automatic list scope replacement", () => {
         sidebar.activeRouteId = "chat";
         sidebar.sessionKey = mainParent;
         sidebar.connected = true;
-        await settleLitElement(sidebar);
+        await settleBridgeElement(sidebar);
         await vi.advanceTimersByTimeAsync(50);
         expect(parents).toEqual([mainParent]);
 
@@ -278,7 +278,7 @@ describe("AppSidebar automatic list scope replacement", () => {
         if (nextAgent !== "main") {
           await sessions.refresh({ agentId: nextAgent, force: true });
         }
-        await settleLitElement(sidebar);
+        await settleBridgeElement(sidebar);
         await vi.advanceTimersByTimeAsync(50);
         expect(primaryReads).toBe(nextAgent === "main" ? 1 : 2);
         previous.resolve(
@@ -297,7 +297,7 @@ describe("AppSidebar automatic list scope replacement", () => {
         expect(expand).not.toBeNull();
         expect(expand?.getAttribute("aria-expanded")).toBe("false");
         expand!.click();
-        await settleLitElement(sidebar);
+        await settleBridgeElement(sidebar);
         await vi.advanceTimersByTimeAsync(0);
         expect(sidebar.textContent).toContain("Next child");
         expect(parents).toEqual([mainParent, researchParent]);
@@ -404,7 +404,7 @@ describe("AppSidebar initial managed-list hydration", () => {
       });
       provider.append(sidebar.hostElement);
       document.body.append(provider);
-      await settleLitElement(sidebar);
+      await settleBridgeElement(sidebar);
       const heldLater = invalidate
         ? connectionBootstrap.run("later-bootstrap", async () => {
             order.push("later:start");
@@ -413,7 +413,7 @@ describe("AppSidebar initial managed-list hydration", () => {
         : Promise.resolve();
       try {
         sidebar.connected = true;
-        await settleLitElement(sidebar);
+        await settleBridgeElement(sidebar);
         expect(listQueries).toHaveLength(holdSecondSlot ? 1 : 2);
         expect(listQueries[0]).toMatchObject({ ownerFirst: true, agentId: "main" });
         expect(order).not.toContain("groups:start");
@@ -447,7 +447,7 @@ describe("AppSidebar initial managed-list hydration", () => {
           await heldLater;
         }
         await connectionBootstrap.run("queue-drained", async () => {});
-        await settleLitElement(sidebar);
+        await settleBridgeElement(sidebar);
         expect(listQueries.filter(matchesFilter)).toHaveLength(invalidate ? 2 : 1);
         expect(sidebar.textContent).toContain(invalidate ? "Updated session" : "My session");
         expect(sessions.state.result?.sessions[0]?.label).toBe("Canonical session");

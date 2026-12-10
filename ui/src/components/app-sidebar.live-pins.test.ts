@@ -10,7 +10,7 @@ import {
   mountSidebar,
 } from "../test-helpers/app-sidebar.ts";
 import { retryableGatewayError } from "../test-helpers/gateway-errors.test-support.ts";
-import { settleLitElement } from "../test-helpers/lit-settle.ts";
+import { settleBridgeElement } from "../test-helpers/settle-bridge.ts";
 import { waitForFast } from "../test-helpers/wait-for.ts";
 import { disposeRoster, mountRoster } from "./app-sidebar-freshness.test-support.ts";
 
@@ -58,7 +58,7 @@ it("keeps an off-page personal pin current and releases its observations", async
     vi.useFakeTimers();
     harness.publishEvent("sessions.changed", {});
     await vi.advanceTimersByTimeAsync(5_000);
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(sidebar.textContent).not.toContain("Shared research");
     expect(sidebar.sidebarEntries).toEqual([`session:${key}`]);
     expect(describe).toHaveBeenCalledTimes(2);
@@ -66,7 +66,7 @@ it("keeps an off-page personal pin current and releases its observations", async
     accessible = true;
     harness.publishEvent("sessions.changed", {});
     await vi.advanceTimersByTimeAsync(5_000);
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(sidebar.textContent).toContain("Shared research");
     expect(describe).toHaveBeenCalledTimes(3);
 
@@ -78,7 +78,7 @@ it("keeps an off-page personal pin current and releases its observations", async
       ancestorSessions: [],
     });
     await vi.advanceTimersByTimeAsync(0);
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(sidebar.textContent).toContain("Updated research");
     expect(describe).toHaveBeenCalledTimes(3);
 
@@ -89,13 +89,13 @@ it("keeps an off-page personal pin current and releases its observations", async
     // The next canonical page excludes the pin again after the supplemental read.
     await mounted.sessions.refresh({ agentId: "main", force: true });
     await vi.advanceTimersByTimeAsync(0);
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(sidebar.textContent).toContain("Recreated research");
     expect(mounted.sessions.state.result?.sessions).toEqual([]);
     expect(describe).toHaveBeenCalledTimes(4);
 
     save(false);
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     released();
     harness.publishEvent("sessions.changed", {});
     await vi.advanceTimersByTimeAsync(5_000);
@@ -103,7 +103,7 @@ it("keeps an off-page personal pin current and releases its observations", async
 
     save(true);
     await vi.advanceTimersByTimeAsync(0);
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(sidebar.textContent).toContain("Recreated research");
     mounted.provider.remove();
     await vi.advanceTimersByTimeAsync(0);
@@ -136,7 +136,7 @@ it.each([true, false])(
       await vi.advanceTimersByTimeAsync(0);
       expect(attempts).toBe(1);
       await vi.advanceTimersByTimeAsync(60_000);
-      await settleLitElement(sidebar);
+      await settleBridgeElement(sidebar);
       expect(attempts).toBe(2);
       expect(sidebar.textContent?.includes("Release notes")).toBe(recovers);
     } finally {
@@ -171,7 +171,7 @@ it("keeps live pins across query replacement until their descriptors confirm abs
   expect(read).not.toHaveBeenCalled();
 
   sessions.publishList({ agentId: "main", result: { ...result, sessions: [] } });
-  await settleLitElement(sidebar);
+  await settleBridgeElement(sidebar);
   for (const [index, entry] of entries.entries()) {
     const pinnedLink = pinnedLinks[index]!;
     expect(rail(entry)!.querySelector("a")).toBe(pinnedLink);
@@ -183,7 +183,7 @@ it("keeps live pins across query replacement until their descriptors confirm abs
 
   pending.resolve({ session: null });
   await pending.promise;
-  await settleLitElement(sidebar);
+  await settleBridgeElement(sidebar);
   expect(entries.map(rail)).toEqual([null, null]);
   expect(sidebar.sidebarEntries).toEqual(entries);
   sidebar.invalidate();
@@ -210,7 +210,7 @@ it("excludes a deleted pin before its retained descriptor settles", async () => 
     Object.assign(context.plugins, { registryStatus: "complete" });
     sidebar.connected = true;
     sidebar.sidebarEntries = [retained, deleted].map(({ key }) => `session:${key}`);
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(sidebar.reconciledSidebarZone().sessionRows.has(deleted.key)).toBe(true);
 
     harness.publishEvent("sessions.changed", {

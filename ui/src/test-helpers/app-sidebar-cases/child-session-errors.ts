@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import type { GatewayBrowserClient } from "../../api/gateway.ts";
 import { createGateway, createSessionsHarness, mountSidebar } from "../app-sidebar.ts";
-import { settleLitElement } from "../lit-settle.ts";
+import { settleBridgeElement } from "../settle-bridge.ts";
 import { waitForFast } from "../wait-for.ts";
 import { sessionList } from "./compact.test-support.ts";
 import "../../components/app-sidebar.tsx";
@@ -44,7 +44,7 @@ it.each([
     const error = () => find(`[data-child-session-error="${parentKey}"]`);
     harness.publishList({ result: sessionList([parent]) });
     if (parentKey !== "main") {
-      await settleLitElement(sidebar);
+      await settleBridgeElement(sidebar);
       find<HTMLButtonElement>("[data-child-session-toggle]")!.click();
     } else {
       await waitForFast(() => expect(harness.list).toHaveBeenCalledOnce());
@@ -65,7 +65,7 @@ it.each([
     if (failure !== visible) {
       const mountedAlert = error();
       harness.publishList({ result: sessionList([{ ...parent, updatedAt: 2 }]) });
-      await settleLitElement(sidebar);
+      await settleBridgeElement(sidebar);
       expect(harness.list).toHaveBeenCalledOnce();
       expect(error()).toBe(mountedAlert);
       expect(sidebar.textContent).not.toContain(failure);

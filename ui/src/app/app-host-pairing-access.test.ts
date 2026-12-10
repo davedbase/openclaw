@@ -27,7 +27,7 @@ import {
   createNavigationPreferencesFixture,
 } from "../test-helpers/application-context.ts";
 import { allMutationObserverOptions } from "../test-helpers/dom-probe.ts";
-import { settleLitElements } from "../test-helpers/lit-settle.ts";
+import { settleBridgeElements } from "../test-helpers/settle-bridge.ts";
 import "../components/app-sidebar.tsx";
 // A preceding shard file can register the palette before the pairing shell mounts.
 import "../components/command-palette.tsx";
@@ -291,9 +291,9 @@ describe("application shell pairing access", () => {
     const provider = createApplicationContextProvider(context);
     provider.append(sidebar, topbar);
     document.body.append(provider);
-    await settleLitElements([sidebar, topbar]);
+    await settleBridgeElements([sidebar, topbar]);
     await vi.dynamicImportSettled();
-    await settleLitElements([sidebar, topbar]);
+    await settleBridgeElements([sidebar, topbar]);
     const conversation = () =>
       sidebar.querySelector<HTMLElement>(
         `.sidebar-recent-session[data-session-key="${sessionKey}"]`,
@@ -316,7 +316,7 @@ describe("application shell pairing access", () => {
 
     overlaySnapshot.approvalBusy = true;
     await refresh();
-    await settleLitElements([sidebar, topbar]);
+    await settleBridgeElements([sidebar, topbar]);
     flush();
 
     expect([...sidebarUpdates, ...observer.takeRecords()]).toHaveLength(0);
@@ -325,7 +325,7 @@ describe("application shell pairing access", () => {
     expect(topbar.textContent).toBe(topbarText);
     storedOutboxes = outboxes(sessionKey, 2, false);
     await refresh();
-    await settleLitElements([sidebar, topbar]);
+    await settleBridgeElements([sidebar, topbar]);
     await waitForSolid(() =>
       expect(conversation()?.querySelector(".session-row-badge--attention")?.textContent).toContain(
         "2",
@@ -398,7 +398,7 @@ describe("application shell pairing access", () => {
       shell.element.remove();
       shell.navigationSidebar.remove();
     });
-    await settleLitElements([shell.navigationSidebar as AppSidebarElement]);
+    await settleBridgeElements([shell.navigationSidebar as AppSidebarElement]);
     const update = vi.spyOn(shell, "invalidate");
     publish?.();
     expect(update).toHaveBeenCalledOnce();

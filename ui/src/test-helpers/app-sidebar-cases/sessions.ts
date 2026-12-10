@@ -19,7 +19,7 @@ import {
 } from "../app-sidebar.ts";
 import { sessionListResult } from "../chat-model.ts";
 import { createTestGatewayClient } from "../gateway-client.ts";
-import { settleLitElement } from "../lit-settle.ts";
+import { settleBridgeElement } from "../settle-bridge.ts";
 import "./session-pagination.ts";
 import "./session-navigation.ts";
 
@@ -114,7 +114,7 @@ describe("AppSidebar session pagination", () => {
     required(refreshed.result?.sessions.at(-1)).createdAt = 2_000;
 
     sessions.publishList({ result: refreshed.result, agentId: refreshed.agentId });
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
 
     expect(
       Array.from(
@@ -137,12 +137,12 @@ describe("AppSidebar session pagination", () => {
       const target = button(label);
       expect(target).not.toBeNull();
       target!.click();
-      await settleLitElement(sidebar);
+      await settleBridgeElement(sidebar);
     };
 
     for (const grouping of ["none", "category", "person", "project"] as const) {
       setSessionsGrouping(sidebar.sessionOrganizer, grouping);
-      await settleLitElement(sidebar);
+      await settleBridgeElement(sidebar);
       const initial = grouping === "none" ? 30 : 15;
       expect(rows()).toHaveLength(initial);
       expect(button("Collapse")).toBeNull();
@@ -155,7 +155,7 @@ describe("AppSidebar session pagination", () => {
     }
 
     setSessionsGrouping(sidebar.sessionOrganizer, "none");
-    await settleLitElement(sidebar);
+    await settleBridgeElement(sidebar);
     expect(rows()).toHaveLength(45);
     for (const count of [60, 61]) {
       await click("Show more");
