@@ -479,7 +479,7 @@ describeBrowserLayout.concurrent("chat footer browser layout", () => {
         await page.locator(".chat-footer__context").evaluate((node) => {
           const notices = node.querySelector(".agent-chat__composer-notices")!;
           const content = document.createElement("span");
-          content.className = "chat-composer-lit-content";
+          content.className = "chat-composer-content";
           content.style.display = "contents";
           content.append(...Array.from(node.children).filter((child) => child !== notices));
           node.prepend(content);
@@ -488,7 +488,7 @@ describeBrowserLayout.concurrent("chat footer browser layout", () => {
             '<openclaw-chat-outbox-recovery style="display:contents"></openclaw-chat-outbox-recovery>',
           );
           notices.innerHTML =
-            '<span class="chat-composer-lit-content" style="display:contents"></span>';
+            '<span class="chat-composer-content" style="display:contents"></span>';
         });
         await waitForLayoutSettled(page, ".chat-main__conversation, .agent-chat__composer-shell");
         expect(await page.locator(".agent-chat__composer-notices").isVisible()).toBe(false);
@@ -504,7 +504,7 @@ describeBrowserLayout.concurrent("chat footer browser layout", () => {
         await setHtml(
           page,
           ".agent-chat__composer-notices",
-          '<span class="chat-composer-lit-content" style="display:contents"><div class="app-toast chat-error">Model unavailable</div></span>',
+          '<span class="chat-composer-content" style="display:contents"><div class="app-toast chat-error">Model unavailable</div></span>',
         );
         await waitForLayoutSettled(page, ".chat-main__conversation, .agent-chat__composer-shell");
         expect(await page.getByText("Disk space low").isVisible()).toBe(true);

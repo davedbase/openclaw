@@ -5,7 +5,7 @@ export function ComposerContent(props: { children: JSX.Element }) {
   const content = children(() => props.children);
   return (
     <Show when={content() != null && content() !== false && content() !== ""}>
-      <span class="chat-composer-lit-content" style={{ display: "contents" }}>
+      <span class="chat-composer-content" style={{ display: "contents" }}>
         {content()}
       </span>
     </Show>

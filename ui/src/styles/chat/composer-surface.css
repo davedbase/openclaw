@@ -36,7 +36,7 @@
 }
 
 .agent-chat__composer-notices:not(
-  :has(> :not(.chat-composer-lit-content), > .chat-composer-lit-content > *)
+  :has(> :not(.chat-composer-content), > .chat-composer-content > *)
 ) {
   display: none;
 }
@@ -74,16 +74,15 @@
   :has(
     > :not(
       .agent-chat__composer-notices,
-      .chat-composer-lit-content,
+      .chat-composer-content,
       openclaw-plugin-contributions,
       openclaw-chat-outbox-recovery
     ),
-    > .agent-chat__composer-notices > :not(.chat-composer-lit-content),
-    > .agent-chat__composer-notices > .chat-composer-lit-content > *,
-    > .chat-composer-lit-content
-      > :not(openclaw-plugin-contributions, openclaw-chat-outbox-recovery),
-    > .chat-composer-lit-content > openclaw-plugin-contributions > *,
-    > .chat-composer-lit-content > openclaw-chat-outbox-recovery > *,
+    > .agent-chat__composer-notices > :not(.chat-composer-content),
+    > .agent-chat__composer-notices > .chat-composer-content > *,
+    > .chat-composer-content > :not(openclaw-plugin-contributions, openclaw-chat-outbox-recovery),
+    > .chat-composer-content > openclaw-plugin-contributions > *,
+    > .chat-composer-content > openclaw-chat-outbox-recovery > *,
     > openclaw-plugin-contributions > *,
     > openclaw-chat-outbox-recovery > *
   )

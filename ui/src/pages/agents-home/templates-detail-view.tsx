@@ -181,7 +181,7 @@ function TemplatePersonality(props: {
           <article class="templates-personality__markdown sidebar-markdown">
             <SanitizedHtml
               html={current().html}
-              class="lit-content"
+              class="markdown-content"
               style={{ display: "contents" }}
             />
           </article>

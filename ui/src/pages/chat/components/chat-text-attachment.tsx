@@ -377,9 +377,7 @@ function TextAttachment(props: TextAttachmentProps, host: SolidBridgeElement<Tex
                 {(content) => <CopyButton text={content().text} idleLabel={t("common.copy")} />}
               </Show>
             </Loading>
-            <span class="lit-content" style={{ display: "contents" }}>
-              {props.actions}
-            </span>
+            <span style={{ display: "contents" }}>{props.actions}</span>
             <Loading>
               <Show when={result().status === "failed" && !pending()}>
                 <button

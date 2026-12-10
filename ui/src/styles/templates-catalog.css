@@ -726,7 +726,7 @@ openclaw-templates-detail-view .plugin-capabilities .settings-row__text {
 .templates-personality__markdown.sidebar-markdown h1 {
   font-size: 16px;
 }
-.templates-personality__markdown.sidebar-markdown .lit-content > :first-child {
+.templates-personality__markdown.sidebar-markdown .markdown-content > :first-child {
   margin-top: 0;
 }
 .templates-personality__markdown.sidebar-markdown li {

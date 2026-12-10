@@ -2270,7 +2270,10 @@ openclaw-modal-dialog.plugins-consent-modal > .oc-modal-dialog {
 }
 
 .plugin-catalog-detail__readme-well .plugin-catalog-detail__readme > :first-child,
-.plugin-catalog-detail__readme-well .plugin-catalog-detail__readme > .lit-content > :first-child {
+.plugin-catalog-detail__readme-well
+  .plugin-catalog-detail__readme
+  > .markdown-content
+  > :first-child {
   margin-top: 0;
 }
 

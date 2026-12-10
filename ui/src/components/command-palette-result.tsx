@@ -129,7 +129,7 @@ export function CommandPaletteResult(props: {
               when={props.item.id === "panel-custodian"}
               fallback={<Icon name={props.item.icon} />}
             >
-              <span class="lit-content" style={{ display: "contents" }}>
+              <span style={{ display: "contents" }}>
                 <ThemeBrandingIcon />
               </span>
             </Show>

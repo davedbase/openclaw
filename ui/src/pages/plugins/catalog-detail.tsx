@@ -70,7 +70,7 @@ export function renderPluginReadme(readme: string | undefined): JSX.Element {
         html={toSanitizedMarkdownHtml(readme, { mode: "document" })
           .replaceAll("<h1", "<h2")
           .replaceAll("</h1>", "</h2>")}
-        class="lit-content"
+        class="markdown-content"
         style={{ display: "contents" }}
       />
     </article>

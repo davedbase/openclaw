@@ -13,7 +13,7 @@ export function MarkdownContent(props: {
   return (
     <SanitizedHtml
       tag="article"
-      class={["lit-content", props.class]}
+      class={["markdown-content", props.class]}
       style={props.style}
       onClick={props.onClick}
       html={toSanitizedMarkdownHtml(

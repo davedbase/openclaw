@@ -239,7 +239,7 @@ export function createChatComposerScenarios(): readonly EngineScenario[] {
             renderedOptions = await menu.locator(".slash-menu-item").count();
             menuSvgNodes = await menu.locator(".slash-menu-icon svg").count();
             menuContentWrappers = await menu
-              .locator(".slash-menu-icon .chat-composer-lit-content")
+              .locator(".slash-menu-icon .chat-composer-content")
               .count();
           }
           await input.press("ArrowDown");
