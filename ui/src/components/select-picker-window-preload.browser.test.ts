@@ -42,7 +42,9 @@ it("keeps the first ArrowDown after opening a windowed picker", async () => {
     return entry!;
   });
   await import(/* @vite-ignore */ request.name);
-  await new Promise((resolve) => setTimeout(resolve));
+  await new Promise((resolve) => {
+    setTimeout(resolve, 0);
+  });
   const key = async (name: string) => {
     const target =
       picker.querySelector<HTMLElement>("[data-picker-focus]") ?? picker.querySelector("button")!;
