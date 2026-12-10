@@ -173,6 +173,16 @@ suite.define(() => {
           );
           if (archived) {
             const archivedSession = { ...selectedSession, archived: true };
+            // The Gateway's history sessionInfo is the same row projection as sessions.list.
+            const archivedHistory: unknown = JSON.parse(
+              JSON.stringify(fixture.scenario.methodResponses!["chat.history"]),
+              (name, value: unknown) =>
+                name === "sessionInfo" && isRecord(value) && value.key === sessionKey
+                  ? archivedSession
+                  : value,
+            );
+            await gateway.setMethodResponse("chat.startup", archivedHistory);
+            await gateway.setMethodResponse("chat.history", archivedHistory);
             await gateway.setSessionsListResponse(
               sessionsListResponse(
                 fixture.scenario.sessions!.map((row) =>
