@@ -24,7 +24,6 @@ ui/src/components/settings-sidebar.tsx	1
 ui/src/components/skill-file-hovercard.tsx	1
 ui/src/components/solid/identity-avatar-image.tsx	1
 ui/src/components/solid/mcp-app-panel.tsx	1
-ui/src/components/solid/menu-machine.ts	1
 ui/src/components/solid/overlay-control.ts	1
 ui/src/lib/hover-marquee.ts	1
 ui/src/lib/mcp-app-catalog.ts	1
