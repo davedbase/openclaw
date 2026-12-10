@@ -17,7 +17,7 @@ import { requestApplicationContext } from "../test-helpers/application-context.t
 import { createTestGatewayClient } from "../test-helpers/gateway-client.ts";
 import { mountSolid } from "../test-helpers/mount-solid.ts";
 import { createStorageMock } from "../test-helpers/storage.ts";
-import { createLegacyFocusEscape } from "./app-root-lit.ts";
+import { createFocusEscapeButton } from "./app-root-elements.ts";
 import { mountOpenClawApp } from "./app-root.tsx";
 import type { BootRecord } from "./boot-record.ts";
 import { bootstrapApplication, type ApplicationRuntime } from "./bootstrap.ts";
@@ -327,7 +327,7 @@ describe("warm boot app root", () => {
     host = document.createElement("div");
     document.body.append(host);
     const close = vi.fn();
-    const renderEscape = createLegacyFocusEscape(close);
+    const renderEscape = createFocusEscapeButton(close);
     const [label, setLabel] = createSignal("Back");
     dispose = mountSolid(() => <>{renderEscape(label())}</>, { container: host }).unmount;
     flush();

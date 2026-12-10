@@ -359,7 +359,7 @@
   "ui/src/app/agent-selection.ts",
   "ui/src/app/app-host-route-state.ts",
   "ui/src/app/app-host.tsx",
-  "ui/src/app/app-root-lit.ts",
+  "ui/src/app/app-root-elements.ts",
   "ui/src/app/app-root.tsx",
   "ui/src/app/app-shell-chrome.ts",
   "ui/src/app/app-shell-command-palette-loading-view.tsx",

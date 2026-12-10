@@ -32,8 +32,8 @@ import { projectTheme } from "../lib/reactive/theme.ts";
 import { normalizeAgentId } from "../lib/sessions/session-key.ts";
 import { isTerminalAvailable } from "../lib/terminal-availability.ts";
 import "./app-shell-locale-recovery.ts";
+import { createFocusEscapeButton } from "./app-root-elements.ts";
 import type { FocusDashboardRouteState } from "./app-root-focus.ts";
-import { createLegacyFocusEscape } from "./app-root-lit.ts";
 import { ShellLoader } from "./app-shell-loader.tsx";
 import { adoptBootComposer, finishBootFrame } from "./boot-composer.ts";
 import { bootstrapApplication, type ApplicationRuntime } from "./bootstrap.ts";
@@ -163,7 +163,7 @@ function OpenClawApp(host: HTMLElement, runtime: ApplicationRuntime): SolidJSX.E
       globalThis.location.assign(context.basePath || "/");
     }
   };
-  const renderFocusEscape = createLegacyFocusEscape(closeDocument);
+  const renderFocusEscape = createFocusEscapeButton(closeDocument);
   const notifyMounted = (element: HTMLElement) => {
     // Lazy hosts commit after the root's initial readiness observation.
     queueMicrotask(() => {

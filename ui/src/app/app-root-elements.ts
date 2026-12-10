@@ -10,18 +10,14 @@ declare module "@solidjs/web" {
     interface IntrinsicElements {
       "openclaw-tooltip-provider": RootElementAttributes;
       "openclaw-gateway-url-confirmation": RootElementAttributes;
-      "openclaw-browser-document": RootElementAttributes;
       "openclaw-board-document": RootElementAttributes;
-      "openclaw-login-gate": RootElementAttributes;
-      "openclaw-approval-page": RootElementAttributes;
-      "openclaw-question-page": RootElementAttributes;
       "openclaw-session-progress-hovercard-provider": RootElementAttributes;
     }
   }
 }
 
 /** Reuse one button so focus stays on it when the browser document rerenders its label. */
-export function createLegacyFocusEscape(close: () => void): (label: string) => HTMLElement | null {
+export function createFocusEscapeButton(close: () => void): (label: string) => HTMLElement | null {
   let button: HTMLButtonElement | undefined;
   return (label) => {
     if (isNativeWebChromeHost()) {
