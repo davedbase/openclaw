@@ -161,8 +161,9 @@ function PaneComposer(props: ChatComposerProps & { questions: ComposerQuestions 
     );
   });
   createEffect(
-    () => ({ context: context(), predictions: readPredictionSource() }),
-    ({ context: current, predictions }, previous) => {
+    // The tasks owner loads lazily; its arrival syncs it with the current draft.
+    () => ({ context: context(), predictions: readPredictionSource(), tasks: state.tasks() }),
+    ({ context: current, predictions, tasks }, previous) => {
       state.mentionMenu.syncDirectory(current.mentionDirectory);
       if (current.clearSlashMenu) {
         state.slashMenu.reset();
@@ -175,9 +176,9 @@ function PaneComposer(props: ChatComposerProps & { questions: ComposerQuestions 
       }
       // A proposal belongs to the draft it was offered for; another chat never shows it.
       if (previous && current.draftKey !== previous.context.draftKey) {
-        state.tasks()?.dismiss();
+        tasks?.dismiss();
       }
-      state.tasks()?.syncDraft(current.visibleDraft);
+      tasks?.syncDraft(current.visibleDraft);
       const options = current.dictationOptions;
       voice.picker.syncCatalog(options.client, options.connected, options.sessionKey);
       voice.dictation.update(options);

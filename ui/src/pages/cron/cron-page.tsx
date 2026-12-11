@@ -129,14 +129,18 @@ function CronPageBody(props: { routeSearch?: string; host: HTMLElement }) {
   // the route loads, the search is unknown. Equal searches must not replay a dismissed link.
   const routeSearch = createMemo(() => (page.revision() > 0 ? props.routeSearch : undefined));
   createEffect(
-    () => routeSearch(),
-    (search) => {
-      if (search === undefined) {
+    () => ({
+      search: routeSearch(),
+      // Returning to Automations in this tab reopens the automation left open.
+      opened: sectionLocation(context.gateway, "automations"),
+      panelOpen: Boolean(page.cron().cronEditingJob || page.cron().cronCreateOpen),
+    }),
+    ({ search, opened, panelOpen }, previous) => {
+      // Only a new search acts; the opened page and panel state are its inputs, not triggers.
+      if (search === undefined || search === previous?.search) {
         return;
       }
       const route = resolveCronRouteData(search);
-      // Returning to Automations in this tab reopens the automation left open.
-      const opened = sectionLocation(context.gateway, "automations");
       if (!search && opened) {
         context.replace(opened.route, opened.options);
         return;
@@ -154,10 +158,7 @@ function CronPageBody(props: { routeSearch?: string; host: HTMLElement }) {
       // `?new` is the sidebar's New automation entry.
       if (route.create) {
         page.actions.onOpenCreate();
-      } else if (
-        (!search || route.activity) &&
-        (page.cron().cronEditingJob || page.cron().cronCreateOpen)
-      ) {
+      } else if ((!search || route.activity) && panelOpen) {
         // The section's own root, as choosing Automations again opens it, and its Activity close
         // the panel.
         page.actions.onClosePanel();
