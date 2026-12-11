@@ -11,6 +11,18 @@ afterEach(() => {
 });
 
 it("keeps the first ArrowDown after opening a windowed picker", async () => {
+  // Observe the request instead of polling the resource buffer: in a full run the
+  // shared browser page fills that buffer, which then records no new entries.
+  const windowRequest = Promise.withResolvers<string>();
+  const observer = new PerformanceObserver((list) => {
+    const entry = list
+      .getEntries()
+      .find((resource) => new URL(resource.name).pathname.endsWith("/select-picker-window.tsx"));
+    if (entry) {
+      windowRequest.resolve(entry.name);
+    }
+  });
+  observer.observe({ type: "resource", buffered: true });
   const container = document.createElement("div");
   container.style.width = "420px";
   document.body.append(container);
@@ -34,14 +46,9 @@ it("keeps the first ArrowDown after opening a windowed picker", async () => {
   const picker = container.querySelector("openclaw-select-picker")!;
   await picker.updateComplete;
   // The closed picker requests its window; once that module has evaluated, open it.
-  const request = await vi.waitFor(() => {
-    const entry = performance
-      .getEntriesByType("resource")
-      .find((resource) => new URL(resource.name).pathname.endsWith("/select-picker-window.tsx"));
-    expect(entry).toBeDefined();
-    return entry!;
-  });
-  await import(/* @vite-ignore */ request.name);
+  const request = await windowRequest.promise;
+  observer.disconnect();
+  await import(/* @vite-ignore */ request);
   await new Promise((resolve) => {
     setTimeout(resolve, 0);
   });
