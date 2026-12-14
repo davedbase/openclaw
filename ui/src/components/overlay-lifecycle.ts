@@ -182,7 +182,12 @@ export function createOverlay(
       if (disposed || surface === node) {
         return;
       }
-      if (parent?.surface && parent.surface.ownerDocument !== node.ownerDocument) {
+      // A detached surface still belongs to its inert template; insertion adopts it.
+      if (
+        node.isConnected &&
+        parent?.surface &&
+        parent.surface.ownerDocument !== node.ownerDocument
+      ) {
         throw new Error("Overlay parent belongs to another document");
       }
       if (surface) {

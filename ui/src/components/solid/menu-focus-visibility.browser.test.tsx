@@ -46,6 +46,8 @@ it("shows the ring on the current row when a key leaves focus in place", async (
   await keyFocus("{Home}", rows(view)[0]!);
   expect(ringed(rows(view)[0]!)).toBe(true);
   expect(view.handle.overlay.open).toBe(true);
+  // Repainting the ring must not read as focus leaving the list: arrows still move focus.
+  await keyFocus("{ArrowDown}", rows(view)[1]!);
 });
 
 it("shows the ring in a one-item menu on any key", async () => {

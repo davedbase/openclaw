@@ -602,6 +602,22 @@ describe("native overlay lifecycle", () => {
     expect(first.owner.open).toBe(true);
     expect(first.owner.parent).toBeUndefined();
   });
+  it("binds a child surface that is still in its inert template, then opens it once adopted", async () => {
+    const parent = mountOverlay({ exclusiveGroup: undefined });
+    const template = document.createElement("template");
+    template.innerHTML = '<div popover="manual"><button>Action</button></div>';
+    const surface = template.content.firstElementChild!.cloneNode(true) as HTMLElement;
+    expect(surface.ownerDocument).not.toBe(document);
+    const child = createOverlay(`overlay-${++nextId}`, parent.owner);
+    owners.push(child);
+    child.bindSurface(surface);
+    expect(child.surface).toBe(surface);
+    await open(parent);
+    parent.surface.append(surface);
+    child.bindTrigger(parent.item);
+    expect(child.request(true)).toBe(true);
+    await vi.waitFor(() => expect(child.open).toBe(true));
+  });
   it("requires both pointer endpoints outside and preserves the new outside focus", async () => {
     const fixture = mountOverlay();
     const outside = outsideButton();

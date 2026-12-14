@@ -284,7 +284,7 @@ suite.define(() => {
         const overflow = document.locator(".board-tabs__overflow-trigger");
         await overflow.tap();
         await document
-          .locator('.board-tabs__overflow-panel[data-state="open"]')
+          .locator(".board-tabs__overflow-panel:popover-open")
           .getByRole("menuitem", { name: "Tab 7", exact: true })
           .tap();
         await document.getByText("No widgets yet.", { exact: true }).waitFor();

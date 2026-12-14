@@ -18,11 +18,19 @@ export function focusProgrammatically(element: HTMLElement, options?: FocusOptio
     element.focus(options);
     return;
   }
-  // Focusing the active element is a no-op, so changing its ring takes a fresh focus.
-  if (element.matches(":focus") && element.matches(":focus-visible") !== keyboardInput) {
+  // Focusing the active element is a no-op, so changing its ring takes a fresh focus. That
+  // blur/refocus is not a focus move: bubbling handlers (a Kobalte list tracking whether focus
+  // left it) must not see it, or they drop their focused state while focus stays put.
+  const repaint = element.matches(":focus") && element.matches(":focus-visible") !== keyboardInput;
+  const swallow = (event: Event) => event.stopPropagation();
+  const stops = repaint
+    ? [listen(element, "focusout", swallow), listen(element, "focusin", swallow)]
+    : [];
+  if (repaint) {
     element.blur();
   }
   element.focus({ ...options, focusVisible: keyboardInput });
+  stops.forEach((stop) => stop());
   unmarked = keyboardInput ? undefined : element;
 }
 

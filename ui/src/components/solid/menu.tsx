@@ -784,6 +784,10 @@ export function Menu(props: BranchProps): JSX.Element {
                       // Kobalte's roving tabindex lands after the first flush; a row focused
                       // during the opening request (non-button `as`) must already be focusable.
                       tabindex={attributes.tabindex ?? -1}
+                      // Kobalte always binds aria-describedby (usually undefined) after the row's own.
+                      aria-describedby={
+                        attributes["aria-describedby"] ?? item().attributes?.["aria-describedby"]
+                      }
                       onContextMenu={(event: MouseEvent) => {
                         item().attributes?.onContextMenu?.(event);
                         if (item().href !== undefined) {

@@ -646,7 +646,9 @@ export class TooltipOwner {
       this.#pinned ||
       this.#triggerHovered ||
       this.#contentHovered ||
-      this.#focusedInteractionElement() !== null
+      // Like opening, only keyboard focus retains: a menu focuses its hovered row.
+      (this.#tooltipProvider?.focusOpensTooltip() !== false &&
+        this.#focusedInteractionElement() !== null)
     );
   }
 
