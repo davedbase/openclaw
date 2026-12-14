@@ -107,6 +107,7 @@ export function ChatImageActions(props: {
         <Menu
           id={id}
           class="chat-image-actions"
+          lazy
           triggerClass="chat-image-action"
           placement="bottom-end"
           label={t("chat.imageLightbox.actions")}

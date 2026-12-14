@@ -535,7 +535,8 @@ export function ModelSetupView(props: ModelSetupViewProps): JSX.Element {
         return null;
       }) ?? null,
   );
-  const content = (
+  // Built only inside the open dialog: eager JSX would own menus whose nodes never attach.
+  const content = () => (
     <div
       class="model-setup"
       aria-busy={props.detecting || props.page.phase === "loading" ? "true" : "false"}
@@ -618,7 +619,7 @@ export function ModelSetupView(props: ModelSetupViewProps): JSX.Element {
                 <p>{t("modelSetup.discovery.description", { agent: props.agentLabel ?? "" })}</p>
               </div>
             </div>
-            <div class="oc-dialog__body model-setup-wizard__body">{content}</div>
+            <div class="oc-dialog__body model-setup-wizard__body">{content()}</div>
           </div>
         </openclaw-modal-dialog>
       </Show>

@@ -925,9 +925,9 @@ export function Menu(props: BranchProps): JSX.Element {
     // dismiss handler that shortcut prevents every page Escape (native dialog cancel included).
     onDismiss: undefined,
   } as const;
-  const content = () => (
-    <PopperContext value={inertPopper}>
-      {sub ? (
+  const content = () =>
+    sub ? (
+      <PopperContext value={inertPopper}>
         <DropdownMenu.SubContent
           {...list}
           onKeyDown={(event: KeyboardEvent) => {
@@ -936,11 +936,22 @@ export function Menu(props: BranchProps): JSX.Element {
         >
           {body()}
         </DropdownMenu.SubContent>
-      ) : (
-        <DropdownMenu.Content {...list}>{body()}</DropdownMenu.Content>
-      )}
-    </PopperContext>
-  );
+      </PopperContext>
+    ) : (
+      // A root menu's trigger is OpenClaw's own button, so Kobalte's root wraps only the list:
+      // a lazy menu creates no Kobalte collection or layer until its body first mounts.
+      <DropdownMenu
+        open={kobalteOpen()}
+        onOpenChange={propose}
+        modal={false}
+        preventScroll={false}
+        forceMount
+      >
+        <PopperContext value={inertPopper}>
+          <DropdownMenu.Content {...list}>{body()}</DropdownMenu.Content>
+        </PopperContext>
+      </DropdownMenu>
+    );
   // Kobalte renders the shell when its children are inserted, which can be after Menu's owner
   // settles (a menu created as JSX and inserted later). Surface setup settles with the shell.
   const SurfaceSetup = () => {
@@ -1121,15 +1132,7 @@ export function Menu(props: BranchProps): JSX.Element {
           {shell()}
         </DropdownMenu.Sub>
       ) : (
-        <DropdownMenu
-          open={kobalteOpen()}
-          onOpenChange={propose}
-          modal={false}
-          preventScroll={false}
-          forceMount
-        >
-          {shell()}
-        </DropdownMenu>
+        shell()
       )}
     </I18nProvider>
   );

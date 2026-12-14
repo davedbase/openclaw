@@ -113,7 +113,6 @@ export async function openCronMenu(container: Element, selector: string) {
   trigger.click();
   await waitForSolid(() => {
     expect(trigger.getAttribute("aria-expanded")).toBe("true");
-    expect(trigger.getAttribute("data-state")).toBe("open");
   });
   return trigger;
 }

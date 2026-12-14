@@ -294,12 +294,17 @@ it("replaces failed native images with unavailable cards and offers local retry"
       expect(frame.querySelector(".chat-image-actions")).toBeNull();
       continue;
     }
+    const actions = frame.querySelector<HTMLButtonElement>(".chat-image-action")!;
+    actions.click();
+    flush();
     expect(frame.querySelector(".chat-image-actions [data-value=copy]")?.textContent).toContain(
       "Copy image",
     );
     expect(frame.querySelector(".chat-image-actions [data-value=download]")?.textContent).toContain(
       "Download image",
     );
+    actions.click();
+    flush();
   }
 
   getByRole(container, "button", { name: "Retry remote.png" }).click();
