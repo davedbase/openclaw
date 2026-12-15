@@ -619,13 +619,14 @@ export class TooltipOwner {
     if (pointerExit) {
       return this.#triggerHovered || this.#contentHovered;
     }
+    if (this.#pinned || this.#triggerHovered || this.#contentHovered) {
+      return true;
+    }
+    const focused = this.#focusedInteractionElement();
     return (
-      this.#pinned ||
-      this.#triggerHovered ||
-      this.#contentHovered ||
-      // Like opening, only keyboard focus retains: a menu focuses its hovered row.
-      (this.#tooltipProvider?.focusOpensTooltip() !== false &&
-        this.#focusedInteractionElement() !== null)
+      focused !== null &&
+      (this.#tooltipProvider?.focusOpensTooltip() !== false ||
+        focused.closest('[role^="menuitem"]') === null)
     );
   }
 

@@ -40,6 +40,28 @@ it("opens a menu created before its insertion", async () => {
   expect(surface().querySelector('[data-value="archive"]')).not.toBeNull();
 });
 
+it("opens a menu after its insertion moves", async () => {
+  const [shown, setShown] = createSignal(true);
+  render(() => {
+    const menu = (
+      <Menu
+        id="people"
+        label="People"
+        lazy="while-open"
+        items={[{ id: "expand", label: "Expand" }]}
+      />
+    );
+    return <>{shown() ? menu : undefined}</>;
+  });
+  flush();
+  setShown(false);
+  flush();
+  setShown(true);
+  flush();
+  await openMenu();
+  expect(surface().querySelector('[data-value="expand"]')).not.toBeNull();
+});
+
 it("keeps the registry's Escape, dismissal, and top layer inside a modal dialog", async () => {
   const dialog = document.createElement("dialog");
   document.body.append(dialog);
