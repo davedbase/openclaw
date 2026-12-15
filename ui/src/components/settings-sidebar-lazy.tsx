@@ -26,7 +26,6 @@ export type SettingsSidebarFallbackProps = Pick<
   | "nativeDeviceSettings"
 > & { canAdmin: boolean };
 
-/** Feedback waits on the Settings chunk without ever holding the page. */
 export function LazySettingsFeedback(
   props: Parameters<typeof import("./settings-sidebar-shell.tsx").ShellSettingsFeedback>[0],
 ) {
@@ -42,34 +41,27 @@ export function LazySettingsFeedback(
 export function LazySettingsSidebar(
   props: Parameters<typeof import("./settings-sidebar-shell.tsx").ShellSettingsSidebar>[0],
 ) {
+  const [attempt, setAttempt] = createSignal(0);
   return (
-    <Errored
-      fallback={(error, reset) => {
-        // Errored keeps this fallback while a retry loads. A read that failed has no
-        // value to revalidate, so isPending stays false; the retry owns its busy state
-        // until it settles or fails again.
-        const [retrying, setRetrying] = createSignal(() => {
-          error();
-          return false;
-        });
-        return (
+    <Loading
+      on={attempt()}
+      fallback={<SettingsSidebarFallback sidebarProps={props.sidebarProps} failed={false} />}
+    >
+      <Errored
+        fallback={(_error, reset) => (
           <SettingsSidebarFallback
             sidebarProps={props.sidebarProps}
-            failed={!retrying()}
+            failed={true}
             retry={() => {
-              setRetrying(true);
+              setAttempt((value) => value + 1);
               reset();
             }}
           />
-        );
-      }}
-    >
-      <Loading
-        fallback={<SettingsSidebarFallback sidebarProps={props.sidebarProps} failed={false} />}
+        )}
       >
         <SettingsSidebar host={props.host} sidebarProps={props.sidebarProps} />
-      </Loading>
-    </Errored>
+      </Errored>
+    </Loading>
   );
 }
 

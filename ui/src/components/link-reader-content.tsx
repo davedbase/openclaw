@@ -30,10 +30,8 @@ type SectionState = "idle" | "loading" | "error";
 
 registerEnglishCatalog(registerLinkReaderEnglish);
 
-// Document order, which differs from the navigation: checks sit above the description.
 const SECTION_ORDER = ["checks", "overview", "files", "discussion"] as const;
 
-/** A person: their picture when the source provides one, otherwise their initial. */
 function Avatar(props: { name: string; imageUrl?: string }) {
   return (
     <span class="lr-avatar" aria-hidden="true">
@@ -62,10 +60,8 @@ function TruncationNote(props: { truncated: boolean | undefined; label: string }
   );
 }
 
-/** One section shell for every load state, so its heading never moves when content arrives. */
 function ListSection(props: {
   kind: "files" | "comments";
-  /** Loaded rows; undefined until the section arrives. */
   count: number | undefined;
   total?: number;
   truncated?: boolean;
@@ -78,7 +74,6 @@ function ListSection(props: {
   const section = () => (props.kind === "files" ? "files" : "discussion");
   const sectionLabel = () => t("linkReader." + section());
   const loaded = () => props.count !== undefined;
-  // File diffs are the heaviest section: they load when the reader reaches them.
   createPooledObserver(
     () =>
       props.kind === "files" && !loaded() && props.state === "idle" && element ? [element] : [],
@@ -130,7 +125,7 @@ function ListSection(props: {
               </p>
             }
           >
-            {/* One placeholder row per expected row: arrival replaces them in place. */}
+            {}
             <div
               class={[
                 "lr-section-skeleton",
@@ -140,7 +135,7 @@ function ListSection(props: {
               ]}
               role="status"
             >
-              {/* Waiting file diffs are not loading yet; only a request in flight is announced. */}
+              {}
               <Show when={props.state === "loading" || props.kind === "comments"}>
                 <span class="sr-only">
                   {t("linkReader.sectionLoading", { section: sectionLabel() })}
@@ -180,7 +175,6 @@ function ListSection(props: {
   );
 }
 
-/** Checks placeholder with the loaded summary's geometry, so arrival does not move the page. */
 function DeferredChecks(props: {
   state: SectionState;
   onLoad: () => void;
@@ -222,19 +216,15 @@ export function LinkReaderContent(props: {
   loadImage?: LoadImage;
   sections?: ReaderReadyView["sections"];
   onLoadSection?: (section: ReaderSection) => void;
-  /** Fetches the item again; the header shows no refresh action without it. */
   onRefresh?: () => void;
   refreshing?: boolean;
   refreshDisabled?: boolean;
-  /** Why the document may be out of date, such as a failed refresh. Replaces the date. */
   notice?: string;
   onScrollPortRef?: (element: HTMLElement) => void | (() => void);
-  /** The element that scrolls this document; the navigation follows its position. */
   scrollPort?: () => HTMLElement | undefined;
 }) {
   const elements: Partial<Record<SectionKey, HTMLElement>> = {};
   let navigation!: HTMLElement;
-  // Presentation state: the full check list opens on request, never because a run failed.
   const [checksExpanded, setChecksExpanded] = createSignal(false);
   const [current, setCurrent] = createSignal<SectionKey>("overview");
   onSettled(() => {
@@ -247,7 +237,6 @@ export function LinkReaderContent(props: {
       const line = navigation.getBoundingClientRect().bottom + 24;
       let next: SectionKey = "overview";
       for (const key of SECTION_ORDER) {
-        // A collapsed check summary is part of the overview, not a place of its own.
         if (key === "checks" && !checksExpanded()) {
           continue;
         }
@@ -256,7 +245,6 @@ export function LinkReaderContent(props: {
           next = key;
         }
       }
-      // A short last section never reaches the top; the end of the document selects it.
       if (port.scrollTop > 0 && port.scrollTop + port.clientHeight >= port.scrollHeight - 2) {
         next = elements.discussion?.isConnected
           ? "discussion"
@@ -283,7 +271,6 @@ export function LinkReaderContent(props: {
         .join(", ") + (unnamed ? " +" + unnamed : "")
     ).trim();
   };
-  // The mark on the Checks tab is named only when it says something: failed, running or passed.
   const checksStatusLabel = () => {
     const state = props.detail.checks?.state;
     return state === "failure"
@@ -294,7 +281,6 @@ export function LinkReaderContent(props: {
           ? t("linkReader.checkSuccess")
           : undefined;
   };
-  // Signed totals such as "+64" sit apart from named facts such as the branch.
   const totals = () => (props.detail.metadata ?? []).filter((item) => item.tone);
   const facts = () => (props.detail.metadata ?? []).filter((item) => !item.tone);
   function SectionLink(link: {
@@ -417,7 +403,6 @@ export function LinkReaderContent(props: {
     );
   }
 
-  // A refresh in flight is announced, not shown: the button already spins.
   const notice = () => (props.refreshing ? undefined : props.notice);
   const noticeId = createUniqueId();
   const subtitle = () => props.detail.subtitle ?? props.target.reader.label;
@@ -551,7 +536,7 @@ export function LinkReaderContent(props: {
                       },
                     ]}
                   >
-                    {/* A signed total such as "+64" reads on sight; its label stays for assistive tech. */}
+                    {}
                     <dt class={{ "sr-only": /^[+−-]\d/.test(item.value) }}>{item.label}</dt>
                     <dd>{item.value}</dd>
                   </div>
@@ -571,7 +556,6 @@ export function LinkReaderContent(props: {
           <SectionLink
             section="checks"
             label={t("linkReader.checks")}
-            // A state mark, present from the first paint: a late count would move the tabs after it.
             status={props.detail.checks?.state ?? "loading"}
             statusLabel={checksStatusLabel()}
             onActivate={() => {

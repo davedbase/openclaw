@@ -76,15 +76,12 @@ function SetupActionRow(props: {
   const groupLabel = () => ("kind" in props.option ? props.option.groupLabel : undefined);
   const useChoiceLabel = () => {
     const option = props.option;
-    // Native overrides leave the existing web auth treatment intact.
     return (
       "kind" in option &&
       (option.kind === "oauth" || option.kind === "device-code") &&
       option.actionLabel === undefined
     );
   };
-  // Sign-in methods come from manifests; local setup waits for discovery,
-  // which may find the model it would prepare.
   const disabled = () =>
     props.view.actionsDisabled || (!("kind" in props.option) && props.view.detecting);
   const actionLabel = () => {
@@ -148,7 +145,6 @@ function SetupActionRow(props: {
 }
 
 function SignIn(props: ModelSetupViewProps & { result: SystemAgentSetupDetectResult }) {
-  // The Models catalog already offers every provider sign-in; this lists only the rest.
   const options = createMemo(() =>
     (props.result.authOptions ?? [])
       .filter((option) => !props.credentialChoices?.includes(option.id))
@@ -198,7 +194,9 @@ function Prepare(props: ModelSetupViewProps & { result: SystemAgentSetupDetectRe
       <section class="settings-section">
         <SettingsSectionHeader
           title={t("modelSetup.prepare.title")}
-          description={t("modelSetup.prepare.intro")}
+          description={t(
+            props.embedded ? "modelSetup.prepare.addWithoutSwitching" : "modelSetup.prepare.intro",
+          )}
         />
         <div class="model-setup__rows">
           <For each={options()} keyed={(option) => option.id}>
@@ -324,33 +322,19 @@ function SetupLoading() {
   );
 }
 
-/**
- * The last detection result the page showed. A reconnect's held transaction can re-derive
- * memos inside a shown branch in a world where the page is already loading; a narrowed
- * <Show>/<Match> accessor throws there. Narrowing this value instead stays valid in every
- * world, while the outer condition still follows the live phase.
- */
-function shownResult(props: Pick<ModelSetupViewProps, "page">) {
-  return createMemo<SystemAgentSetupDetectResult | undefined>((previous) => {
-    const current = props.page;
-    return current.phase === "ready" ? current.result : previous;
-  });
-}
-
 function ModelSetupBody(props: ModelSetupViewProps & { detection: () => null }) {
-  const shown = shownResult(props);
+  const ready = () => (props.page.phase === "ready" ? props.page.result : undefined);
+  const readyEntry = createMemo(ready, { equals: (a, b) => Boolean(a) === Boolean(b) });
   return (
     <Switch>
-      <Match when={props.page.phase === "ready"}>
-        <Show when={shown()}>
-          {(result) => (
-            <Ready
-              {...props}
-              result={result()}
-              actionsDisabled={props.actionsDisabled || props.activationUnresolved === true}
-            />
-          )}
-        </Show>
+      <Match when={readyEntry()} keyed>
+        {(initialResult) => (
+          <Ready
+            {...props}
+            result={ready() ?? initialResult}
+            actionsDisabled={props.actionsDisabled || props.activationUnresolved === true}
+          />
+        )}
       </Match>
       <Match when={!props.canAdmin || props.gatewayTooOld}>
         {renderSetupAccessWarning(props.canAdmin)}
@@ -388,7 +372,6 @@ function ModelSetupBody(props: ModelSetupViewProps & { detection: () => null }) 
 }
 
 function DetectionProgress(props: { page: ModelSetupViewProps["page"] }) {
-  // Known choices stay usable while discovery finishes.
   return (
     <Show when={props.page.phase === "ready"}>
       <div class="muted" role="status">
@@ -398,7 +381,6 @@ function DetectionProgress(props: { page: ModelSetupViewProps["page"] }) {
   );
 }
 
-/** Activation progress, failures and unresolved-activation recovery. */
 function ActivationNotices(props: ModelSetupViewProps) {
   return (
     <>
@@ -447,12 +429,12 @@ function ActivationNotices(props: ModelSetupViewProps) {
   );
 }
 
-/** First-run additions above the Models catalog; nothing renders until there is something to act on. */
 function FirstRunSummary(props: ModelSetupViewProps) {
   const result = () => (props.page.phase === "ready" ? props.page.result : undefined);
-  const shown = shownResult(props);
-  // A configured model is verified on request; once it answers, first run hands off to onboarding.
-  // Verification names the model that actually answered, which can differ from the scan.
+  const candidatesEntry = createMemo(
+    () => (props.canAdmin && !props.gatewayTooOld ? result() : undefined),
+    { equals: (a, b) => Boolean(a) === Boolean(b) },
+  );
   const configuredModel = () =>
     props.activation.phase !== "success" && result()?.configuredModel
       ? props.verify.phase === "ok"
@@ -461,12 +443,11 @@ function FirstRunSummary(props: ModelSetupViewProps) {
       : undefined;
   return (
     <>
-      {/* The open discovery dialog shows these notices beside the action that caused them. */}
+      {}
       <Show when={!props.discoveryOpen}>
         <ActivationNotices {...props} />
       </Show>
-      {/* Results that arrive after the catalog painted move to the page's end (CSS order),
-          so nothing the person can already see moves. */}
+      {}
       <div class={["model-setup__results", { "model-setup__results--below": props.resultsBelow }]}>
         <Show when={configuredModel()}>
           {(model) => (
@@ -501,16 +482,14 @@ function FirstRunSummary(props: ModelSetupViewProps) {
             </SettingsSection>
           )}
         </Show>
-        <Show when={props.canAdmin && !props.gatewayTooOld && result()}>
-          <Show when={shown()}>
-            {(ready) => (
-              <CandidateRows
-                {...props}
-                result={ready()}
-                actionsDisabled={props.actionsDisabled || props.activationUnresolved === true}
-              />
-            )}
-          </Show>
+        <Show when={candidatesEntry()} keyed>
+          {(initialResult) => (
+            <CandidateRows
+              {...props}
+              result={result() ?? initialResult}
+              actionsDisabled={props.actionsDisabled || props.activationUnresolved === true}
+            />
+          )}
         </Show>
       </div>
     </>
@@ -525,7 +504,6 @@ export function ModelSetupView(props: ModelSetupViewProps): JSX.Element {
     !props.gatewayTooOld;
   const checkAgainLabel = () =>
     t(props.detecting ? "modelSetup.verify.checkingButton" : "modelSetup.checkAgain");
-  // Retain accepted forms without holding synchronous owner and busy publications.
   const detection: () => null = createDeferred(
     () =>
       props.detectionIdentity()?.completion.then((outcome) => {
@@ -535,8 +513,7 @@ export function ModelSetupView(props: ModelSetupViewProps): JSX.Element {
         return null;
       }) ?? null,
   );
-  // Built only inside the open dialog: eager JSX would own menus whose nodes never attach.
-  const content = () => (
+  const content = (
     <div
       class="model-setup"
       aria-busy={props.detecting || props.page.phase === "loading" ? "true" : "false"}
@@ -555,7 +532,7 @@ export function ModelSetupView(props: ModelSetupViewProps): JSX.Element {
           disabled={!checkAgainVisible() || props.actionsDisabled || props.detecting}
           onClick={() => props.onDetect()}
         >
-          {/* Both translations reserve the action's footprint without entering its name. */}
+          {}
           <span aria-hidden="true" style={{ "grid-area": "label", visibility: "hidden" }}>
             {t("modelSetup.checkAgain")}
           </span>
@@ -619,7 +596,7 @@ export function ModelSetupView(props: ModelSetupViewProps): JSX.Element {
                 <p>{t("modelSetup.discovery.description", { agent: props.agentLabel ?? "" })}</p>
               </div>
             </div>
-            <div class="oc-dialog__body model-setup-wizard__body">{content()}</div>
+            <div class="oc-dialog__body model-setup-wizard__body">{content}</div>
           </div>
         </openclaw-modal-dialog>
       </Show>

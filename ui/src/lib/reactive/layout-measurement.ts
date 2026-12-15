@@ -4,7 +4,6 @@ import { createEffect, onSettled } from "solid-js";
 import { cancelLayout, scheduleLayout } from "../layout-frame.ts";
 import { observeResize } from "./observers.ts";
 
-/** Coalesce size and defined invalidations; returned writes run after layout reads. */
 export function createLayoutMeasurement<T>(
   changed: () => T,
   measure: (invalidation: T | undefined) => (() => void) | void,
@@ -12,9 +11,7 @@ export function createLayoutMeasurement<T>(
     targets: (invalidation: T | undefined) => readonly Element[];
     mutations?: () => Node;
     fonts?: boolean;
-    /** Admit a known empty layout before a measurable element exists. */
     measureWithoutTarget?: boolean;
-    /** Select input changes that need geometry before the next animation frame. */
     changeTiming?: "sync" | (() => "sync" | undefined);
   },
 ) {

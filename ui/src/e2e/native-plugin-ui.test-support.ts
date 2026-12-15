@@ -29,7 +29,6 @@ export type NativePluginWindow = Window & {
 };
 
 export async function waitForPendingPluginInitializer(page: Page): Promise<void> {
-  // Request capture precedes its reply and the initializer's awaited continuation.
   await page.waitForFunction(
     () => typeof (window as NativePluginWindow).nativePluginProof?.release === "function",
   );
@@ -134,7 +133,6 @@ export function pluginModule(revision: string, replacements = true) {
 export async function expectComposerFooterLayout(page: Page, composer: Locator, variant: string) {
   for (const width of [1280, 640]) {
     await page.setViewportSize({ width, height: 900 });
-    // Wait for the ResizeObserver-owned scrollport and its settled plugin layout together.
     await expect
       .poll(
         () =>
@@ -159,7 +157,6 @@ export async function expectComposerFooterLayout(page: Page, composer: Locator, 
               committed:
                 thread.offsetWidth === thread.parentElement.offsetWidth &&
                 thread.offsetHeight === thread.parentElement.offsetHeight,
-              // The scrollport overlaps the footer; visible transcript content must clear it.
               separated: content.getBoundingClientRect().bottom <= footerBounds.top,
               contained:
                 shellBounds.top >= footerBounds.top && shellBounds.bottom <= footerBounds.bottom,

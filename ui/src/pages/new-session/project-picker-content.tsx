@@ -119,7 +119,6 @@ export function ProjectPickerContent(props: ProjectChipProps) {
     if (!props.params.place.browser.browserNodeId) {
       props.params.place.applyFolder(folder);
     } else if (folder) {
-      // An emptied draft names no device folder; keep the current device path.
       props.params.place.selectDeviceFolder(folder);
     }
   };
@@ -141,7 +140,6 @@ export function ProjectPickerContent(props: ProjectChipProps) {
       (recent) => (recent.kind === "folder" ? recent.folder : undefined),
       (recent) => (recent.kind === "folder" ? recent.folder : recent.url),
     ]);
-    // Node directory listing is admin-only at the Gateway; writers type the device path.
     const place = props.params.place;
     const deviceBrowse =
       place.deviceFolderAvailable && place.isAdmin()
@@ -165,8 +163,6 @@ export function ProjectPickerContent(props: ProjectChipProps) {
       );
     const projectAddAvailable =
       !props.nativeTerminal &&
-      // Pasted repositories clone through projectGitUrl with the Gateway's GitHub
-      // identity; restricted roles open only registered projects, listed above.
       canCallGatewayMethod(
         props.params.context?.gateway.snapshot,
         "sessions.create",
@@ -204,7 +200,6 @@ export function ProjectPickerContent(props: ProjectChipProps) {
   const projectCatalogError = createMemo(() => props.params.place.browser.projectCatalogError);
   const projects = createDeferred<readonly ProjectRecord[]>((previous) => {
     const source = projectSource();
-    // A picker mounted during a shared refresh starts with the accepted rows.
     if (previous === undefined && projectsReady()) {
       return source.projects;
     }
@@ -239,7 +234,6 @@ export function ProjectPickerContent(props: ProjectChipProps) {
       presentation.browser.projectsReady &&
       presentation.browser.projectRead === null
     ) {
-      // The owner already reloaded; do not rejoin a held catalog after the browser closes.
       yield refresh(presentation.projects);
     }
   });
@@ -252,7 +246,6 @@ export function ProjectPickerContent(props: ProjectChipProps) {
     if (!receipt) {
       return pending;
     }
-    // Publish the admitted owner operation before joining its presentation action.
     await Promise.resolve();
     try {
       await presentRegistration(presentation, pending, receipt);
@@ -267,7 +260,6 @@ export function ProjectPickerContent(props: ProjectChipProps) {
       }
     }
   };
-  // Retired catalogs clear immediately; remote search receipts don't change local matches.
   const acceptedProjects = createMemo(() =>
     !props.nativeTerminal && projectsReady() ? projects() : undefined,
   );
@@ -275,7 +267,6 @@ export function ProjectPickerContent(props: ProjectChipProps) {
   const localProjects = createMemo(() => {
     const accepted = acceptedProjects() ?? [];
     const query = localQuery();
-    // Search only the display name and the identity projected by the Gateway, never origins or paths.
     return query
       ? accepted.filter((project) =>
           [project.displayName, project.repositoryIdentity].some(
@@ -448,7 +439,6 @@ export function ProjectPickerContent(props: ProjectChipProps) {
                     props.params.place.deviceFolderRuntimeUnsupportedReason ??
                     t("newSession.deviceFolderDescription"),
                   checked: Boolean(props.params.place.deviceFolder),
-                  // Admins pick the folder in the device browser; writers type its path.
                   hasSubmenu: true,
                   keepOpen: true,
                   onSelect: () =>
@@ -561,7 +551,7 @@ export function ProjectPickerContent(props: ProjectChipProps) {
                   keyed={(project) => project.id}
                   fallback={
                     <Show when={projectsReady() && !projectCatalogError()}>
-                      {/* Restricted roles see only shared projects, so say why none appear. */}
+                      {}
                       {!props.params.place.canWrite() &&
                       props.params.place.browser.projects.length === 0 ? (
                         <div class="new-session-page__menu-note">
@@ -699,7 +689,7 @@ export function ProjectPickerContent(props: ProjectChipProps) {
               <div class="new-session-page__menu-note">{t("newSession.projectsAdminHint")}</div>
             ) : undefined}
           </div>
-          {/* Gateway-host folder browsing needs operator.write; restricted roles pick shared projects. */}
+          {}
           <Show when={props.params.place.canWrite()}>
             <div class="new-session-page__picker-foot">
               {view().browseNeedsAdmin ? (

@@ -22,10 +22,9 @@ import { routeDraft } from "./route-draft.ts";
 import type { SessionChatRouteData } from "./route-loader.ts";
 import type { ChatMessageCache } from "./session-message-cache.ts";
 import type { SessionSnapshotStore } from "./session-snapshot-store.ts";
-import type { ChatSplitLayout, ChatSplitColumn, ChatSplitPane } from "./split-layout-types.ts";
+import type { ChatSplitLayout, ChatSplitPane } from "./split-layout-types.ts";
 import { findPane, splitRatio } from "./split-layout.ts";
 
-// The overlay is optional: an unavailable chunk must not interrupt the draft or the drop.
 const ChatDropPreview = lazy(() =>
   import("./chat-drop-preview.tsx").catch(() => ({ default: () => null })),
 );
@@ -105,20 +104,29 @@ type SplitRenderOptions = {
   onResizeEnd: () => void;
 };
 export function createChatPageSnapshot(layout: ChatSplitLayout, options: SplitRenderOptions) {
-  // Rows read their column weight and cell from these records, never by lookup, so a
-  // closing row never reads the next snapshot before its For disposes it.
   const columns = layout.columns.map((column, columnIndex) => ({
-    column,
+    id: column.id,
     weight: expectDefined(layout.columnWeights[columnIndex], "rendered split column weight"),
+    holdsActivePane: column.panes.some((pane) => pane.id === layout.activePaneId),
+    dividerRatio:
+      columnIndex < layout.columns.length - 1
+        ? splitRatio(layout.columnWeights, columnIndex, "split column weight")
+        : undefined,
     cells: column.panes.map((pane, paneIndex) => ({
-      ...options.pane,
-      active: options.pane.presented && pane.id === layout.activePaneId,
-      ownerKey: JSON.stringify([column.id, pane.id]),
-      pane,
-      panePosition: { column: columnIndex + 1, row: paneIndex + 1 },
-      sessionSlots: options.retainedSessions.get(pane.id) ?? [],
-      unbound: options.unboundPaneIds?.has(pane.id) ?? false,
-      weight: expectDefined(column.paneWeights[paneIndex], "rendered split pane weight"),
+      options: {
+        ...options.pane,
+        active: options.pane.presented && pane.id === layout.activePaneId,
+        ownerKey: JSON.stringify([column.id, pane.id]),
+        pane,
+        panePosition: { column: columnIndex + 1, row: paneIndex + 1 },
+        sessionSlots: options.retainedSessions.get(pane.id) ?? [],
+        unbound: options.unboundPaneIds?.has(pane.id) ?? false,
+        weight: expectDefined(column.paneWeights[paneIndex], "rendered split pane weight"),
+      },
+      dividerRatio:
+        paneIndex < column.panes.length - 1
+          ? splitRatio(column.paneWeights, paneIndex, "split pane weight")
+          : undefined,
     })),
   }));
   return { layout, options, columns };
@@ -159,11 +167,9 @@ function ChatPageSession(props: { options: ChatPagePaneRenderOptions; sessionKey
     areUiSessionKeysEquivalent(props.sessionKey, props.options.data.sessionKey)
       ? props.options.data
       : undefined;
-  // Hidden retained panes keep the last route presentation.
   const retainedRoute = createMemo<SessionChatRouteData | undefined>(
     (previous) => routeData() ?? previous,
   );
-  // Canonicalization can omit the initial loading flag before this pane's startup settles.
   const routeLoadingSkeleton = createMemo<boolean>(
     (previous) => routeData()?.routeLoadingSkeleton ?? previous ?? false,
   );
@@ -225,9 +231,7 @@ function ChatPageSession(props: { options: ChatPagePaneRenderOptions; sessionKey
         visuallyPresented={presented()}
         active={active()}
         draft={draft()}
-        routeMessageId={
-          active() && routeData()?.face === "chat" ? routeData()?.messageId : undefined
-        }
+        routeMessageId={active() ? routeData()?.messageId : undefined}
         ownsRouteComposer={active() && routeData() !== undefined}
         focusComposer={props.options.draftFocus.shouldFocusPane(
           active(),
@@ -303,28 +307,20 @@ function ChatPagePaneCell(props: { options: ChatPagePaneRenderOptions }) {
 }
 
 function SplitDivider(props: {
-  index: number;
-  column?: ChatSplitColumn;
-  layout: ChatSplitLayout;
-  options: SplitRenderOptions;
+  orientation: "horizontal" | "vertical";
+  ratio: number;
+  onResize: (ratio: number) => void;
+  onResizeEnd: () => void;
 }): SolidJSX.Element {
   return (
     <resizable-divider
-      prop:orientation={props.column ? "horizontal" : "vertical"}
-      prop:splitRatio={splitRatio(
-        props.column?.paneWeights ?? props.layout.columnWeights,
-        props.index,
-        props.column ? "split pane weight" : "split column weight",
-      )}
+      prop:orientation={props.orientation}
+      prop:splitRatio={props.ratio}
       prop:minRatio={0.15}
       prop:maxRatio={0.85}
       prop:label={t("nav.resize")}
-      onResize={(event) =>
-        props.column
-          ? props.options.onResizePanes(props.column.id, props.index, event.detail.splitRatio)
-          : props.options.onResizeColumns(props.index, event.detail.splitRatio)
-      }
-      onResize-end={() => props.options.onResizeEnd()}
+      onResize={(event) => props.onResize(event.detail.splitRatio)}
+      onResize-end={() => props.onResizeEnd()}
     />
   );
 }
@@ -345,48 +341,47 @@ function SplitLayout(props: { snapshot: ChatPageSnapshot }) {
         },
       ]}
     >
-      <For each={props.snapshot.columns} keyed={(entry) => entry.column.id}>
-        {(entry, columnIndex) => {
-          const column = () => entry().column;
-          return (
-            <>
-              <div
-                class={[
-                  "chat-split-view__column",
-                  {
-                    "chat-split-view__column--narrow-hidden":
-                      options().pane.narrow &&
-                      !column().panes.some((pane) => pane.id === layout().activePaneId),
-                  },
-                ]}
-                style={{
-                  flex: `${options().pane.narrow ? 1 : entry().weight} 1 0`,
-                }}
-              >
-                <For each={entry().cells} keyed={(cell) => cell.pane.id}>
-                  {(cell, paneIndex) => (
-                    <>
-                      <ChatPagePaneCell options={cell()} />
-                      <Show
-                        when={!options().pane.narrow && paneIndex() < column().panes.length - 1}
-                      >
-                        <SplitDivider
-                          index={paneIndex()}
-                          column={column()}
-                          layout={layout()}
-                          options={options()}
-                        />
-                      </Show>
-                    </>
-                  )}
-                </For>
-              </div>
-              <Show when={!options().pane.narrow && columnIndex() < layout().columns.length - 1}>
-                <SplitDivider index={columnIndex()} layout={layout()} options={options()} />
-              </Show>
-            </>
-          );
-        }}
+      <For each={props.snapshot.columns} keyed={(column) => column.id}>
+        {(column, columnIndex) => (
+          <>
+            <div
+              class={[
+                "chat-split-view__column",
+                {
+                  "chat-split-view__column--narrow-hidden":
+                    options().pane.narrow && !column().holdsActivePane,
+                },
+              ]}
+              style={{ flex: `${options().pane.narrow ? 1 : column().weight} 1 0` }}
+            >
+              <For each={column().cells} keyed={(cell) => cell.options.pane.id}>
+                {(cell, paneIndex) => (
+                  <>
+                    <ChatPagePaneCell options={cell().options} />
+                    <Show when={!options().pane.narrow && cell().dividerRatio !== undefined}>
+                      <SplitDivider
+                        orientation="horizontal"
+                        ratio={cell().dividerRatio ?? 0}
+                        onResize={(ratio) =>
+                          options().onResizePanes(column().id, paneIndex(), ratio)
+                        }
+                        onResizeEnd={() => options().onResizeEnd()}
+                      />
+                    </Show>
+                  </>
+                )}
+              </For>
+            </div>
+            <Show when={!options().pane.narrow && column().dividerRatio !== undefined}>
+              <SplitDivider
+                orientation="vertical"
+                ratio={column().dividerRatio ?? 0}
+                onResize={(ratio) => options().onResizeColumns(columnIndex(), ratio)}
+                onResizeEnd={() => options().onResizeEnd()}
+              />
+            </Show>
+          </>
+        )}
       </For>
     </div>
   );

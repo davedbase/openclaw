@@ -32,6 +32,7 @@ export type GatewayNodeWorkerBundleInstall = (
     signal?: AbortSignal;
     assertCurrent?: () => void;
     onProgress?: () => void;
+    onDisconnect?: () => Promise<void>;
   } & (
     | { reason: "prefetch"; environmentId?: never; prewarm?: never }
     | { reason: "provision" | "refresh"; environmentId: string; prewarm: boolean }
@@ -41,7 +42,6 @@ export type GatewayNodeWorkerBundleInstall = (
 type ActiveInstall = {
   observation: GatewayNodeWorkerBundleInstallObservation;
   environmentReferences: Map<string | undefined, number>;
-  // Callers share one node download, so every joined caller hears its progress.
   progressListeners: Set<() => void>;
   lastProgressLogAtMs: number;
   lastPublicationAtMs: number;
@@ -66,9 +66,7 @@ export function createGatewayNodeWorkerBundleInstaller(options: {
     entry.lastPublicationAtMs = Date.now();
     try {
       options.onObservationChange?.(entry.observation.nodeId, environmentIds);
-    } catch {
-      // Session projection observers do not own installation success.
-    }
+    } catch {}
     notifyListeners(entry.progressListeners, undefined);
   };
   const install: GatewayNodeWorkerBundleInstall = async (params) => {
@@ -141,7 +139,6 @@ export function createGatewayNodeWorkerBundleInstaller(options: {
           `worker runtime install started (${params.reason}): node=${node.nodeId} bundle=${artifact.bundleHash.slice(0, 12)} size=${megabytes(artifact.tarballBytes)} MB`,
         );
       }
-      // A per-caller wrapper keeps shared callbacks from unsubscribing each other.
       const progressListener = params.onProgress && (() => params.onProgress?.());
       if (progressListener) {
         entry.progressListeners.add(progressListener);
@@ -156,7 +153,6 @@ export function createGatewayNodeWorkerBundleInstaller(options: {
         version++;
         publish(entry);
       } else if (progressListener) {
-        // Joining an environment's in-flight install is progress even without a new publication.
         notifyListeners([progressListener], undefined);
       }
       const currentEntry = entry;
@@ -169,6 +165,7 @@ export function createGatewayNodeWorkerBundleInstaller(options: {
           timeoutMs: workerBootstrapOperationTimeoutMs(artifact),
           signal: params.signal,
           retry: params.reason === "provision",
+          onDisconnect: params.onDisconnect,
           assertCurrent: () => params.assertCurrent?.(),
           operation: async (currentNode, signal, timeoutMs) => {
             if (prepared) {
@@ -207,8 +204,6 @@ export function createGatewayNodeWorkerBundleInstaller(options: {
                 }
                 const observation = currentEntry.observation;
                 const transferredBytes = Math.min(totalBytes, servedBytes);
-                // A retry or queued invoke can serve a fresh archive after its predecessor fails.
-                // Progress belongs to that serve, not the maximum of all attempts.
                 if (!serveChanged && transferredBytes <= observation.transferredBytes) {
                   return;
                 }
@@ -320,7 +315,6 @@ export function createGatewayNodeWorkerBundleInstaller(options: {
             active.delete(key);
           }
           version++;
-          // The released environment may have no node binding yet; name it so its projection clears.
           publish(
             currentEntry,
             params.environmentId === undefined

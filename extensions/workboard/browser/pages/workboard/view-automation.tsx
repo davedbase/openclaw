@@ -309,7 +309,6 @@ function BoardAutomationLink(props: {
   onNavigate?: (event: MouseEvent) => void;
 }) {
   const [link, setLink] = createSignal<HTMLAnchorElement>();
-  // Navigation admission must precede native listeners and the browser's default action.
   createEventListener(link, "click", (event: MouseEvent) => props.onNavigate?.(event));
   return (
     <a

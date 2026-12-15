@@ -2,7 +2,6 @@ import { createHash } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import type { IncomingMessage } from "node:http";
 import path from "node:path";
-import type { ViteDevServer } from "vite";
 import { expect, it } from "vitest";
 import { runManagedCommand } from "../../scripts/lib/managed-child-process.mts";
 import {
@@ -44,7 +43,7 @@ it("continues one released Beam conversation through real client, Gateway, resta
   };
   onTestFinished(drainCommands);
   let instance: OpenClawTestInstance | undefined;
-  const proxies: ViteDevServer[] = [];
+  const proxies: Awaited<ReturnType<typeof createGatewayProxy>>[] = [];
   let calls = 0;
   const provider = await startOpenAiResponsesModelServer({
     modelId: "echo",
@@ -367,8 +366,6 @@ it("continues one released Beam conversation through real client, Gateway, resta
       const before = await rpc("chat.history", { sessionKey: bound.sessionKey });
       expect(JSON.stringify(before.messages)).toContain("Original source answer");
       const send = { sessionKey: bound.sessionKey, sessionId: before.sessionId };
-      // sessionId belongs to the messageId selector; current history
-      // is read by canonical key, then checked against the adopted identity.
       const history = async (requestSignal = signal) => {
         const result = await rpc(
           "chat.history",
@@ -463,8 +460,6 @@ it("continues one released Beam conversation through real client, Gateway, resta
         }),
       );
     },
-    // Poll deadlines can finish before their callbacks; join every CLI before
-    // retiring its Gateway or removing any state used by that process tree.
     drainCommands,
     () => instance?.stopGateway(),
     () =>
@@ -473,8 +468,6 @@ it("continues one released Beam conversation through real client, Gateway, resta
         "proxy cleanup failed",
       ),
     async () => {
-      // A failed join remains terminal even when another cleanup phase retries.
-      // Retain state while any command's process tree is still unverified.
       await drainCommands();
       await instance?.cleanup();
     },

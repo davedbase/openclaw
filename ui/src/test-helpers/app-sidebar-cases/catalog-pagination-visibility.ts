@@ -106,7 +106,7 @@ describe("AppSidebar catalog session visibility", () => {
         )!;
         heading.click();
         await settleBridgeElement(sidebar);
-        expect(remote()?.disabled).toBe(false); // A closed project must not block catalog discovery.
+        expect(remote()?.disabled).toBe(false);
         heading.click();
         await settleBridgeElement(sidebar);
         expect(remote()).toBeNull();

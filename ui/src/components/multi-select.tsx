@@ -17,10 +17,8 @@ import "../styles/multi-select.css";
 
 type MultiSelectProps = {
   options: readonly ModelPickerOption[];
-  /** Current values in display order. Controlled: the host owns them. */
   value: readonly string[];
   isExcluded: (value: string) => boolean;
-  /** The caller owns value identity; search remains case-insensitive. */
   getValueKey: (value: string) => string;
   placeholder: string;
   accessibleLabel: string;
@@ -214,7 +212,6 @@ export function MultiSelect(initial: Partial<MultiSelectProps> & { class?: strin
         select(key);
       }
     } else if (overlay.open && !event.defaultPrevented && NAVIGATION_KEYS.has(event.key)) {
-      // Kobalte navigates keys that reach its list element; the input stays focused.
       event.preventDefault();
       event.stopPropagation();
       pointerHighlight = false;
@@ -226,7 +223,6 @@ export function MultiSelect(initial: Partial<MultiSelectProps> & { class?: strin
       const selection = manager();
       const current = highlight();
       if (selection && current !== undefined && selection.focusedKey() !== current) {
-        // Kobalte navigates from its own key: adopt the shown fallback first.
         selection.setFocusedKey(current);
         onSettled(forward);
       } else {

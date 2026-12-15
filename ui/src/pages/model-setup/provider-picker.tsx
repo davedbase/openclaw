@@ -91,6 +91,7 @@ export function ManualProviderPicker(
       class="model-setup-provider-select"
       panelClass="model-setup-provider-select__menu"
       triggerClass="model-setup-provider-select__trigger"
+      lazy
       label={`${t("modelSetup.manual.provider")}: ${triggerLabel()}`}
       disabled={props.actionsDisabled || items().length === 0}
       items={items()}

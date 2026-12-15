@@ -97,10 +97,7 @@ export function PickerContent<Option extends PickerOption>(props: {
   let sheetScroll: { root: Element; top: number } | undefined;
   let hoverTimer: ReturnType<typeof setTimeout> | undefined;
   let hoverOpened = false;
-  // A row the pointer highlights is already where the user is looking. Revealing
-  // it would scroll a clipped edge row against an in-progress wheel or trackpad scroll.
   let pointerHighlight = false;
-  // The menu's pointer handler can publish selection before the following mouse event.
   const markPointerHighlight = () => (pointerHighlight = true);
   const pointerHighlightRef = eventListener(["pointermove", markPointerHighlight, true]);
   const [searching, setSearching] = createSignal(false);
@@ -176,8 +173,6 @@ export function PickerContent<Option extends PickerOption>(props: {
     () => sections().flatMap((section) => (section.expanded ? section.options : [])),
     {
       lazy: true,
-      // A search edit that keeps the same choices must not restart row measurement.
-      // A revived lazy memo can have no previous value after reconnect.
       equals: (a, b) => a?.length === b.length && a.every((option, index) => option === b[index]),
     },
   );
@@ -192,7 +187,6 @@ export function PickerContent<Option extends PickerOption>(props: {
     props.params.variant !== "submenu" &&
     (props.params.phoneSheet ?? options().length > 8);
   const phoneSheet = () => opened() && wantsPhoneSheet();
-  // Native presentation mode belongs to this mounted overlay lifetime.
   const initialSheet = untrack(() => props.params.sheet);
   const overlay = createOverlay(id, undefined, {
     native: initialSheet ? sheetAdapter : undefined,
@@ -200,7 +194,6 @@ export function PickerContent<Option extends PickerOption>(props: {
     isValid: () => !props.params.disabled,
     acquireOcclusion: acquireNativeOverlaySurface,
     onInitialFocus(intent) {
-      // Touch sheets leave the on-screen keyboard down until the field is tapped.
       const target =
         props.params.sheet && !keyboard()
           ? back
@@ -225,7 +218,6 @@ export function PickerContent<Option extends PickerOption>(props: {
     },
   });
   const acceptedOpen = projectOwner(overlay, (owner) => owner.open, Object.is).read;
-  // Native admission must paint even while an unrelated settings action is pending.
   const opened = () => latest(acceptedOpen);
   const renderWindowSizer = createMemo(() => props.params.windowed);
   const canWindow = createMemo(
@@ -256,10 +248,7 @@ export function PickerContent<Option extends PickerOption>(props: {
   );
   onSettled(() => overlay.bindSurface(surface));
   const [listbox, setListbox] = createSignal<ListboxContextValue>();
-  // Kobalte owns the focused key; focus stays on the list or search field (virtual focus).
   const manager = () => listbox()?.listState().selectionManager();
-  // Kobalte clears its key when that row leaves the list (search, catalog refresh);
-  // the selection, then the first enabled row, stays highlighted for Enter.
   const active = createMemo(() => {
     if (!opened()) {
       return null;
@@ -495,6 +484,17 @@ export function PickerContent<Option extends PickerOption>(props: {
     },
     { region: () => list, revealTiming: "animation-frame" },
   );
+  function toggle() {
+    clearTimeout(hoverTimer);
+    setKeyboard(false);
+    if (!overlay.open) {
+      open();
+    } else if (hoverOpened) {
+      hoverOpened = false;
+    } else {
+      overlay.request(false);
+    }
+  }
   function onOpenChange(next: boolean) {
     if (next) {
       pointerHighlight = false;
@@ -518,7 +518,19 @@ export function PickerContent<Option extends PickerOption>(props: {
   onSettled(() => {
     const disconnectAnchor = anchor.connect();
     const stop = control.connect(() => {}, onOpenChange);
+    const interactionRef = props.params.interactionRef;
+    interactionRef?.({
+      get trigger() {
+        return trigger;
+      },
+      get surface() {
+        return surface;
+      },
+      open: opened,
+      toggle,
+    });
     return () => {
+      interactionRef?.(undefined);
       clearTimeout(hoverTimer);
       clearTimeout(typedTimer);
       stop();
@@ -533,7 +545,6 @@ export function PickerContent<Option extends PickerOption>(props: {
   }) => {
     let element: HTMLDivElement;
     onSettled(() => {
-      // The parent For keeps this registration's value for the row's lifetime.
       const value = row.option().value;
       optionElements.set(value, element);
       row.measure?.(element);
@@ -569,7 +580,6 @@ export function PickerContent<Option extends PickerOption>(props: {
         }
       },
       onClick: (event) => {
-        // A value choice must not also activate an enclosing label's trigger.
         event.preventDefault();
         commit(row.option().value);
       },
@@ -600,17 +610,7 @@ export function PickerContent<Option extends PickerOption>(props: {
     "aria-describedby": props.params.describedBy,
     title: props.params.title,
     disabled: props.params.disabled,
-    onClick: () => {
-      clearTimeout(hoverTimer);
-      setKeyboard(false);
-      if (!overlay.open) {
-        open();
-      } else if (hoverOpened) {
-        hoverOpened = false;
-      } else {
-        overlay.request(false);
-      }
-    },
+    onClick: toggle,
   });
   return (
     <div onPointerEnter={hover} onPointerLeave={hover} data-keyboard={keyboard() ? "" : undefined}>
@@ -708,7 +708,6 @@ export function PickerContent<Option extends PickerOption>(props: {
         <div
           ref={[(element) => (list = element), scrollRef, pointerHighlightRef]}
           class="picker-select__options"
-          // A late initial highlight must not undo scrolling while navigation loads.
           onScroll={markPointerHighlight}
           role={props.params.groupBy ? undefined : "listbox"}
           id={props.params.groupBy ? undefined : id}

@@ -24,7 +24,6 @@ type PreparedWorkspaceTransport = Required<
   Pick<WorkerProviderLifecycleInputOptions, "registerPreparedWorkspace" | "bindPreparedWorkspace">
 >;
 
-/** Register and bind only while the durable owner and paired node still authorize the operation. */
 export function createNodeWorkerPreparedWorkspaceTransport(options: {
   store: Pick<WorkerEnvironmentStore, "get" | "getCredential">;
   placementStore: Pick<WorkerSessionPlacementStore, "get" | "getAsync">;
@@ -37,6 +36,7 @@ export function createNodeWorkerPreparedWorkspaceTransport(options: {
     input: NodeWorkerPreparedWorkspaceInput;
     signal?: AbortSignal;
     assertCurrent: () => void;
+    onDisconnect?: () => Promise<void>;
   }) => {
     const { input, signal } = request;
     const assertCurrent = () => {
@@ -59,7 +59,6 @@ export function createNodeWorkerPreparedWorkspaceTransport(options: {
     if (!node || !transport.isCurrent(node)) {
       throw new Error("Prepared workspace node protocol is unavailable");
     }
-    // Registration may capture initial artifacts; first binding verifies contents and replay preserves edits.
     const timeoutMs = input.action === "register" ? 10 * 60_000 + 5_000 : 30_000;
     const result = await withNodeWorkerProvisioningReconnect({
       node,
@@ -67,6 +66,7 @@ export function createNodeWorkerPreparedWorkspaceTransport(options: {
       signal,
       timeoutMs,
       retry: input.action === "register",
+      onDisconnect: request.onDisconnect,
       assertCurrent,
       operation: async (currentNode, attemptSignal, remainingMs) => {
         let attemptInput = input;
@@ -75,7 +75,6 @@ export function createNodeWorkerPreparedWorkspaceTransport(options: {
           input.action === "register" &&
           input.initialCheckpointCapture
         ) {
-          // Capture uploads are single-use too, including an interrupted body.
           await Promise.all(
             Object.values(input.initialCheckpointCapture).map((token) =>
               options.workspaceTransfer.revoke(input.environmentId, token),
@@ -147,6 +146,7 @@ export function createNodeWorkerPreparedWorkspaceTransport(options: {
       workspace,
       assertCurrent,
       signal,
+      onDisconnect,
     }) => {
       const enrollment = options.store.get(record.environmentId);
       const assertRegistrationCurrent = () => {
@@ -182,6 +182,7 @@ export function createNodeWorkerPreparedWorkspaceTransport(options: {
           deviceId,
           assertCurrent: assertRegistrationCurrent,
           signal,
+          onDisconnect,
           input: {
             action: "register",
             gatewayNamespace: options.gatewayNamespace,
@@ -202,8 +203,6 @@ export function createNodeWorkerPreparedWorkspaceTransport(options: {
           snapshot,
         );
         if (await pathEntryExists(root)) {
-          // Admit immutable Gateway artifacts alongside the serving node's
-          // mutable-tree witness, before this reserve reports READY.
           await Promise.all([
             register(),
             readPreparedRepositoryCheckpoint({

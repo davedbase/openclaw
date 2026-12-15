@@ -8,41 +8,35 @@ const PairingDialog = lazy(() => import("../pages/devices/view-pairing.tsx"), {
   export: "DevicePairSetup",
 });
 
-// Keep the pairing runtime lazy so opening the shell never fetches this chunk.
 export function DevicePairSetup(props: { props: DevicePairSetupProps }): SolidJSX.Element {
   return (
     <Show when={props.props.open}>
-      {(_open) => (
-        <Errored
-          fallback={(error, reset) => {
-            // Errored keeps this fallback while a retry loads. A read that failed has no
-            // value to revalidate, so isPending stays false; the retry owns its busy state
-            // until it settles or fails again.
-            const [retrying, setRetrying] = createSignal(() => {
-              error();
-              return false;
-            });
-            return (
-              <PairingDialogFallback
-                failed={!retrying()}
-                retry={() => {
-                  setRetrying(true);
-                  reset();
-                }}
-                onClose={() => props.props.onClose()}
-              />
-            );
-          }}
-        >
+      {(_open) => {
+        const [attempt, setAttempt] = createSignal(0);
+        return (
           <Loading
+            on={attempt()}
             fallback={
               <PairingDialogFallback failed={false} onClose={() => props.props.onClose()} />
             }
           >
-            <PairingDialog {...props.props} />
+            <Errored
+              fallback={(_error, reset) => (
+                <PairingDialogFallback
+                  failed={true}
+                  retry={() => {
+                    setAttempt((value) => value + 1);
+                    reset();
+                  }}
+                  onClose={() => props.props.onClose()}
+                />
+              )}
+            >
+              <PairingDialog {...props.props} />
+            </Errored>
           </Loading>
-        </Errored>
-      )}
+        );
+      }}
     </Show>
   );
 }

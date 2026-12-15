@@ -10,7 +10,6 @@ type NativeObserver = {
   disconnect(): void;
 };
 
-/** One native delivery retains each subscriber's entry batch and independent lifetime. */
 function observerPool<E extends { target: Element }, O extends NativeObserver>(
   create: (deliver: (entries: E[], observer: O) => void) => O,
   empty: () => void,
@@ -40,7 +39,6 @@ function observerPool<E extends { target: Element }, O extends NativeObserver>(
         try {
           subscription.callback(batch, native);
         } catch (error) {
-          // Separate native observers isolate callback failures from other consumers.
           reportError(error);
         }
       }
@@ -57,8 +55,6 @@ function observerPool<E extends { target: Element }, O extends NativeObserver>(
       }
       subscriptions.add(subscription);
     }
-    // Native observers report initial state once per target. A later subscriber
-    // also needs that state, without resetting the other subscribers' observation.
     const initial = elements.flatMap((element) => latest.get(element) ?? []);
     if (initial.length) {
       queueMicrotask(() => {
@@ -90,8 +86,6 @@ function observerPool<E extends { target: Element }, O extends NativeObserver>(
   };
 }
 
-// A shared pool can outlive the subscriber that created it. Drop its individual
-// release closures too: each captures the callback and the observed elements.
 function releaseObservers(releases: (() => void)[]): void {
   for (const release of releases) {
     release();
@@ -196,12 +190,6 @@ export function createSettledTargets<T extends Element>(
   );
 }
 
-/**
- * Hold one pooled subscription (`observeResize` or `observeIntersection`) for the settled
- * targets; a target change replaces it and owner disposal releases it. Upstream
- * `createResizeObserver` drops same-size entries and delivers per element, and the
- * upstream intersection primitives take no reactive targets with a callback.
- */
 export function createPooledObserver<C, O>(
   targets: () => readonly (Element | null | undefined)[],
   observe: (elements: ObserverTargets, callback: C, options?: O) => () => void,

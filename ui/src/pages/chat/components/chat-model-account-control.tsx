@@ -22,7 +22,6 @@ function AccountPageSentinel(props: { onVisible: () => void }) {
       }
     },
   );
-  // Intersect just inside the last row so keyboard focus can reveal the sentinel too.
   return (
     <span
       ref={setSentinel}

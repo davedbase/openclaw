@@ -1,10 +1,10 @@
-// UI E2E projects share Chromium without acquiring a UI server.
 import { readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import { chromium, type BrowserServer } from "playwright";
 import type { TestProject } from "vitest/node";
 import { normalizeControlUiBuildInfo } from "../../ui/src/build-info-normalizers.ts";
 import { createControlUiE2eArtifactDir } from "../../ui/src/test-helpers/control-ui-e2e-artifacts.ts";
+import type { ControlUiE2ePrebuiltAssets } from "../../ui/src/test-helpers/control-ui-e2e-shared-preview.ts";
 import {
   canRunPlaywrightChromium,
   resolvePlaywrightChromiumExecutablePath,
@@ -15,6 +15,7 @@ declare module "vitest" {
   export interface ProvidedContext {
     controlUiE2eChromium: { executablePath: string; available: boolean; wsEndpoint: string | null };
     controlUiE2eCleanup: { timeoutMs: number; pool: "forks"; isolate: true };
+    controlUiE2eDeploymentAssets?: ControlUiE2ePrebuiltAssets;
   }
 }
 
@@ -27,8 +28,6 @@ export default async function setup(project: TestProject) {
   }
   project.provide("controlUiE2eCleanup", { pool: "forks", isolate: true, timeoutMs });
   const root = project.vitest.getRootProject();
-  // Vitest initializes selected project setups sequentially. The invocation owns
-  // the process; suites close only their connection and its browser contexts.
   if (root.getProvidedContext().controlUiE2eChromium !== undefined) {
     return;
   }
@@ -42,14 +41,10 @@ export default async function setup(project: TestProject) {
   const deploymentRoot = process.env.OPENCLAW_UI_E2E_DEPLOYMENT_ARTIFACT_ROOT;
   const artifactRoot = productionRoot || deploymentRoot;
   if (artifactRoot) {
-    // Artifact restore owns digest/revision verification. Fixtures copy these
-    // immutable production bytes before changing HTML or service-worker identity.
     const { buildId, version } = normalizeControlUiBuildInfo(
       JSON.parse(readFileSync(path.join(artifactRoot, "..", "build-info.json"), "utf8")),
     );
     const assets = { root: path.resolve(artifactRoot), buildInfo: { buildId, version } };
-    // Deployment fixtures can borrow restored production bytes without narrowing
-    // the suite or replacing its separately owned mock/native-plugin bundle.
     root.provide("controlUiE2eDeploymentAssets", assets);
     if (productionRoot) {
       root.provide("controlUiE2ePrebuiltAssets", assets);
@@ -59,18 +54,12 @@ export default async function setup(project: TestProject) {
   const browser = available
     ? await chromium.launchServer({
         executablePath,
-        // Secretless namespaces need not carry host DNS or /etc/hosts.
         host: "127.0.0.1",
-        // Match private suite launches: full-tile CPU rasterization is deterministic.
         args: ["--disable-partial-raster", "--disable-gpu-rasterization"],
       })
     : undefined;
   const launchMs = performance.now() - launchStarted;
-  // onClose runs after the entire invocation and worker pool settle, including
-  // sibling projects whose setup borrowed the endpoint. A browser crash fails
-  // its connected suites; the CI harness does not retry or relaunch it.
   if (browser) {
-    // launchServer retains browser logs internally, so forward crash diagnostics.
     const browserProcess = browser.process();
     browserProcess.stderr?.pipe(process.stderr, { end: false });
     browserProcess.once("exit", (code, signal) => {
@@ -78,7 +67,6 @@ export default async function setup(project: TestProject) {
     });
     const observer = await observeTargetCrashes(browser).catch(async () => {
       await browser.close();
-      // A connect error can contain the private browser endpoint.
       throw new Error("UI E2E could not initialize Chromium crash diagnostics");
     });
     project.vitest.onClose(async () => {
@@ -99,8 +87,6 @@ export default async function setup(project: TestProject) {
   );
 }
 
-// Inspector.targetCrashed has no payload. The browser Target domain retains the
-// native termination reason even when the page cannot execute diagnostics.
 async function observeTargetCrashes(server: BrowserServer) {
   const connection = await chromium.connect(server.wsEndpoint(), { timeout: 10_000 });
   try {
@@ -118,7 +104,6 @@ async function observeTargetCrashes(server: BrowserServer) {
           errorCode,
         };
         crashes.push(crash);
-        // No target URLs, titles, page content, or browser connection endpoints.
         console.error("[ui-e2e] Chromium target crashed", JSON.stringify(crash));
       } else {
         dropped += 1;
@@ -135,8 +120,6 @@ async function observeTargetCrashes(server: BrowserServer) {
           ),
           "failure.public.json",
         );
-        // Publish synchronously at the event, not from a crashed page or its teardown.
-        // The existing CI failure-*/failure.public.json upload includes this record.
         writeFileSync(
           `${artifact}.tmp`,
           JSON.stringify({ kind: "chromium-target-crashes", crashes, dropped }) + "\n",
@@ -148,7 +131,6 @@ async function observeTargetCrashes(server: BrowserServer) {
         console.error("[ui-e2e] failed to write Chromium crash diagnostics");
       }
     });
-    // Arm before any test worker borrows the endpoint; discovery never attaches or pauses targets.
     await session.send("Target.setDiscoverTargets", { discover: true });
     return connection;
   } catch (error) {

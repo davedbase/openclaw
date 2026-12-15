@@ -1,19 +1,22 @@
 import type { SkillsSearchParams } from "@openclaw/gateway-protocol";
-import { sleepWithAbort } from "@openclaw/retry";
 import { createMemo, createSignal } from "solid-js";
 import type { GatewayBrowserClient } from "../../api/gateway.ts";
-import { createPageRequest, type PageReadResult } from "../../lib/page-request.ts";
+import {
+  createPageRequest,
+  createPageRequestDelay,
+  type PageReadResult,
+} from "../../lib/page-request.ts";
+import { listen } from "../../lib/reactive/listener.ts";
 import { searchClawHub } from "../../lib/skills/clawhub-search.ts";
 import type { SkillsState } from "../../lib/skills/index.ts";
 
-/** Retire debounce, transport, and cursor together when the discovery selection changes. */
 export function createSkillsDiscoveryRequest(data: SkillsState) {
   const [nextPage, setNextPage] = createSignal<{ cursor: string; initial: boolean } | null>(null);
   const [searchCompletion, setSearchCompletion] = createSignal<Promise<PageReadResult> | null>(
     null,
   );
-  // Searching is an owner fact: isPending cannot report a retry of a search that never had a value.
   const [searching, setSearching] = createSignal(false);
+  let submit: (() => void) | undefined;
   const searchRequest = createPageRequest(() => setSearching(searchRequest.pending), {
     task: async (
       {
@@ -24,7 +27,13 @@ export function createSkillsDiscoveryRequest(data: SkillsState) {
       { signal },
     ) => {
       if (debounce) {
-        await sleepWithAbort(300, signal);
+        const delay = createPageRequestDelay(300);
+        submit = delay.cancel;
+        const stopAbort = listen(signal, "abort", delay.cancel, { once: true });
+        await delay.ready;
+        stopAbort();
+        signal.throwIfAborted();
+        submit = undefined;
       }
       return { page: await searchClawHub(client, params, signal), cursor: params.cursor };
     },
@@ -42,7 +51,6 @@ export function createSkillsDiscoveryRequest(data: SkillsState) {
   });
   const readClawHubSearch = createMemo(() => {
     const completion = searchCompletion();
-    // First readiness belongs to Loading too, before request admission publishes its receipt.
     return (completion ?? Promise.resolve(null)).then((result) => {
       if (result) {
         throw result.error;
@@ -51,12 +59,14 @@ export function createSkillsDiscoveryRequest(data: SkillsState) {
     });
   });
   function reset() {
+    submit = undefined;
     searchRequest.reset();
     setSearchCompletion(null);
     setNextPage(null);
   }
   return {
     reset,
+    submit: () => submit?.(),
     read: readClawHubSearch,
     searching,
     nextPage,
@@ -68,6 +78,7 @@ export function createSkillsDiscoveryRequest(data: SkillsState) {
         data.clawhubSearchResults = null;
         setNextPage(null);
       }
+      submit = undefined;
       void searchRequest.run({ client, params, debounce });
       void setSearchCompletion(searchRequest.read);
     },

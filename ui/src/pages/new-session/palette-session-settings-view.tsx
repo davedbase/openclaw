@@ -90,7 +90,6 @@ export function PaletteSessionSettingsView(properties: {
       if (event.defaultPrevented || event.isComposing || event.keyCode === 229) {
         return;
       }
-      // Nested menus own Escape and roving focus, including their triggers.
       if (
         event
           .composedPath()
@@ -120,7 +119,6 @@ export function PaletteSessionSettingsView(properties: {
       }
       const panel = event.currentTarget;
       const controls = [...focusControls, ...(readAgentControls?.() ?? [])]
-        // Arrows walk the field and the choices; Tab still reaches the field's clear button.
         .filter(
           (control) =>
             panel.contains(control) &&

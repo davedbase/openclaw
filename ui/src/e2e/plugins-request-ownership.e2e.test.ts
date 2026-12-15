@@ -109,7 +109,6 @@ function configResponse(greeting: string) {
 }
 
 async function captureSettled(page: Page, name: string, surface: Locator = page.locator(".shell")) {
-  // Delivered RPC callbacks and their renders settle before sampling the visible surface.
   await page.evaluate(
     () =>
       new Promise<void>((resolve) => {

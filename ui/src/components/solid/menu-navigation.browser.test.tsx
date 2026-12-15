@@ -215,7 +215,6 @@ describe("Solid menu navigation", () => {
     const prevented: boolean[] = [];
     const stopNavigation = (event: MouseEvent) => {
       prevented.push(event.defaultPrevented);
-      // Observe the menu's decision before suppressing browser navigation in this test.
       event.preventDefault();
     };
     window.addEventListener("click", stopNavigation);

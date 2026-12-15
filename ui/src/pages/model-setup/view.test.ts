@@ -611,7 +611,9 @@ describe("renderModelSetup", () => {
         expect(onStartAuth).toHaveBeenLastCalledWith(option);
       }
       if (setupOnly) {
-        expect(container.querySelector('[data-manual-provider="special-token"]')).not.toBeNull();
+        expect(
+          container.querySelector(".model-setup-provider-select__trigger")?.textContent,
+        ).toContain("Special account token");
         container.querySelector<HTMLButtonElement>(".model-setup__manual button.primary")!.click();
         expect(onManualConnect).toHaveBeenCalledOnce();
       } else {
@@ -775,4 +777,35 @@ describe("renderModelSetup", () => {
     expect(container.textContent).toContain("anthropic/claude-opus-4-8");
     expect(container.textContent).not.toContain("openai/gpt-5");
   });
+
+  it("describes a check with no reply without claiming an invalid response", () => {
+    const error = "The model started but did not send a reply. Try again or pick another option.";
+    const container = mount({
+      ...firstRunProps(),
+      page: { phase: "ready", result: { ...ready, setupComplete: false } },
+      verify: { phase: "failed", status: "format", error },
+    });
+    const alert = container.querySelector('[role="alert"]')!;
+    expect(alert.querySelector("strong")?.textContent).toBe(
+      "OpenClaw couldn’t complete the model check.",
+    );
+    expect(text(alert)).toContain(error);
+  });
+
+  it.each(["verification", "activation"] as const)(
+    "suggests checking billing and usage limits after a billing failure during %s",
+    (attempt) => {
+      const error = "The current account has reached its usage limit.";
+      const container = mount({
+        ...firstRunProps(),
+        page: { phase: "ready", result: { ...ready, setupComplete: false } },
+        ...(attempt === "verification"
+          ? { verify: { phase: "failed", status: "billing", error } }
+          : { activation: { phase: "failure", status: "billing", targetId: "fictional", error } }),
+      });
+      expect(text(container.querySelector('[role="alert"]')!)).toBe(
+        "Billing problem. The current account has reached its usage limit. Check billing and usage limits with your model provider, then try again.",
+      );
+    },
+  );
 });

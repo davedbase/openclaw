@@ -40,7 +40,6 @@ describe.runIf("__vitest_browser__" in globalThis)("selected dropdown opening", 
       ).unmount,
     );
     document.body.append(host);
-    const items = [...host.querySelectorAll<HTMLElement>("[data-manual-provider]")];
     const menu = host.querySelector<HTMLElement>('[role="menu"]')!;
     menu.style.maxHeight = "160px";
     menu.style.overflow = "auto";
@@ -57,12 +56,14 @@ describe.runIf("__vitest_browser__" in globalThis)("selected dropdown opening", 
       animation.pause();
     }
     expect(menu.dataset.phase).toBe("opening");
+    const items = [...host.querySelectorAll<HTMLElement>("[data-manual-provider]")];
     expect.soft(document.activeElement).toBe(items[28]);
     const selectedBounds = items[28]!.getBoundingClientRect();
     const menuBounds = menu.getBoundingClientRect();
     expect.soft(selectedBounds.top).toBeGreaterThanOrEqual(menuBounds.top);
     expect.soft(selectedBounds.bottom).toBeLessThanOrEqual(menuBounds.bottom);
     expect({ x: scrollX, y: scrollY }).toEqual(pageScroll);
+    await vi.dynamicImportSettled();
     await userEvent.keyboard("{End}");
     expect(document.activeElement).toBe(items[29]);
     for (const animation of animations) {

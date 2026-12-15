@@ -13,7 +13,6 @@ export function controlUiSolidPlugin(include: FilterPattern = /\.[jt]sx$/u): Plu
   return [
     ...solid({
       include: [include ?? [], kobalteSolidSource].flat(),
-      // Skip automatic page-wide Chrome performance tracks; keep Solid's dev runtime.
       performanceTracks: false,
     }),
     {
@@ -43,7 +42,6 @@ export function controlUiSolidPlugin(include: FilterPattern = /\.[jt]sx$/u): Plu
           test: {
             server: {
               deps: {
-                // Native imports and optimized browser imports must share one owner graph.
                 inline: [
                   "solid-js",
                   "@solidjs/signals",
@@ -60,7 +58,6 @@ export function controlUiSolidPlugin(include: FilterPattern = /\.[jt]sx$/u): Plu
       },
       configEnvironment(name, config) {
         if (testMode && (name === "ssr" || config.consumer === "server") && config.resolve) {
-          // Node-pragmas share this server; only Solid should use its browser runtime.
           config.resolve.conditions = config.resolve.conditions?.filter(
             (condition) => condition !== "browser",
           );

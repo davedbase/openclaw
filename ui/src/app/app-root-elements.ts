@@ -16,7 +16,6 @@ declare module "@solidjs/web" {
   }
 }
 
-/** Reuse one button so focus stays on it when the browser document rerenders its label. */
 export function createFocusEscapeButton(close: () => void): (label: string) => HTMLElement | null {
   let button: HTMLButtonElement | undefined;
   return (label) => {

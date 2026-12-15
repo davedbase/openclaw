@@ -46,7 +46,6 @@ class RequestFailure extends Error {
   }
 }
 
-/** Places inline elements at `{name}` placeholders in translated copy. */
 function withSlots(text: string, slots: Record<string, JSX.Element>): JSX.Element[] {
   return text
     .split(/\{(\w+)\}/)
@@ -71,7 +70,6 @@ const mountXReplies: ControlUiView = (container, initialContext) => {
   let disposed = false;
   let available = false;
   const [completion, setCompletion] = createSignal<Promise<void>>();
-  // Request authority stays synchronous; the store only publishes presentation.
   const [view, setView] = createStore<RepliesState>({
     accountId,
     snapshot,
@@ -105,9 +103,8 @@ const mountXReplies: ControlUiView = (container, initialContext) => {
     notice = "";
     publish();
     const pending = (async () => {
-      let result: XAllowlistSnapshot | undefined;
       try {
-        result = await host.request<XAllowlistSnapshot>(method, {
+        const result = await host.request<XAllowlistSnapshot>(method, {
           ...(selectedAccount ? { accountId: selectedAccount } : {}),
           ...params,
         });
@@ -135,12 +132,11 @@ const mountXReplies: ControlUiView = (container, initialContext) => {
       } finally {
         if (isCurrent(id)) {
           busy = false;
-          publish(result);
+          publish();
         }
       }
     })();
     void setCompletion(pending);
-    // Errored consumes current failures; retired or disposed requests still need a consumer.
     void pending.catch(() => {});
   }
 
@@ -158,7 +154,8 @@ const mountXReplies: ControlUiView = (container, initialContext) => {
           <button
             class="btn"
             type="button"
-            disabled={view.busy || !view.connected || !view.canAdmin}
+            disabled={!view.connected || !view.canAdmin}
+            aria-disabled={view.busy ? "true" : undefined}
             onClick={() => request("x.allowlist.list")}
           >
             {t("xReplies.refresh")}
@@ -576,18 +573,15 @@ const mountXReplies: ControlUiView = (container, initialContext) => {
     );
   }
 
-  function publish(nextSnapshot?: XAllowlistSnapshot) {
+  function publish() {
     if (!disposed) {
-      // Mutate the draft: a returned object only shallow-diffs its top level, which would
-      // replace the reconciled snapshot with the raw response and remount every row.
       setView((draft) => {
-        if (nextSnapshot && draft.snapshot?.accountId === nextSnapshot.accountId) {
-          // These are the identities of account, manual, and GitHub rows in this snapshot.
+        if (snapshot && draft.snapshot?.accountId === snapshot.accountId) {
           reconcile(
-            nextSnapshot,
+            snapshot,
             (row: SnapshotIdentityFields) => row.accountId ?? row.userId ?? row.xUserId,
           )(draft.snapshot);
-        } else if (nextSnapshot || !snapshot) {
+        } else {
           draft.snapshot = snapshot;
         }
         draft.accountId = accountId;

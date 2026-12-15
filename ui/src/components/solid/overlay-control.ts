@@ -3,7 +3,6 @@ import { createEffect, createRoot, getOwner, onCleanup, onSettled, runWithOwner 
 import { listen } from "../../lib/reactive/listener.ts";
 import type { Overlay } from "../overlay-lifecycle.ts";
 
-/** Controlled values and veto callbacks share the native overlay's accepted-open authority. */
 export function useOverlayControl(
   overlay: Overlay,
   initialLazy: boolean | "while-open" | undefined,
@@ -59,7 +58,6 @@ export function useOverlayControl(
   });
   const connect = (onConnect: () => void, onOpen?: (open: boolean) => void) => {
     mounted = true;
-    // Deliver each accepted transition to policy callbacks before publishing onOpenChange.
     const stopOpen = overlay.subscribe((open) => {
       onOpen?.(open);
       props.onOpenChange?.(open);
@@ -70,7 +68,6 @@ export function useOverlayControl(
           event.preventDefault();
         }
         if (initialLazy && renderBody && !disposeBody && !event.defaultPrevented) {
-          // Admission and initial keyboard focus need the body synchronously.
           runWithOwner(bodyScope, () => {
             disposeBody = createRoot((dispose) => {
               insert(overlay.surface, renderBody());
@@ -102,6 +99,7 @@ export function useOverlayControl(
     const disconnect = () => {
       mounted = false;
       stopOpen();
+      overlay.dispose();
       stopShow();
       stopHide();
       stopHidden?.();

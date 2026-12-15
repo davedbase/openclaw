@@ -6,6 +6,37 @@ import type {
   NodeWorkerSupervisorTransport,
 } from "../node-registry-private.js";
 
+const NODE_RECONNECT_WINDOW_MS = 45_000;
+
+export class NodeWorkerReconnectExpiredError extends Error {}
+
+export async function withNodeWorkerReconnectWindow<T>(options: {
+  signal?: AbortSignal;
+  deadlineAtMs?: number;
+  onDisconnect?: (signal: AbortSignal) => Promise<void>;
+  wait: (signal: AbortSignal) => Promise<T>;
+}): Promise<T> {
+  const reconnect = new AbortController();
+  const signal = options.signal
+    ? AbortSignal.any([options.signal, reconnect.signal])
+    : reconnect.signal;
+  const cancel = scheduleAbsoluteDeadline(
+    Math.min(options.deadlineAtMs ?? Infinity, performance.now() + NODE_RECONNECT_WINDOW_MS),
+    () =>
+      reconnect.abort(new NodeWorkerReconnectExpiredError("Node worker reconnect window expired")),
+    () => performance.now(),
+    { unref: true },
+  );
+  try {
+    signal.throwIfAborted();
+    void options.onDisconnect?.(signal).catch((error: unknown) => reconnect.abort(error));
+    return await racePromiseWithAbortSignal(options.wait(signal), signal, () => signal.reason);
+  } finally {
+    cancel();
+    reconnect.abort();
+  }
+}
+
 function sameNodeAuthority(
   left: NodeWorkerSupervisorNodeProof,
   right: NodeWorkerSupervisorNodeProof,
@@ -20,13 +51,13 @@ function sameNodeAuthority(
   );
 }
 
-/** Only content-addressed provisioning operations may replay after a lost response. */
 export async function withNodeWorkerProvisioningReconnect(options: {
   node: NodeWorkerSupervisorNodeProof;
   transport: NodeWorkerSupervisorTransport;
   timeoutMs: number;
   signal?: AbortSignal;
   retry: boolean;
+  onDisconnect?: () => Promise<void>;
   assertCurrent: () => void;
   operation: (
     node: NodeWorkerSupervisorNodeProof,
@@ -71,14 +102,17 @@ export async function withNodeWorkerProvisioningReconnect(options: {
         ["DISCONNECTED", "NOT_CONNECTED", "ROUTE_CHANGED"].includes(result.error?.code ?? "")
       ) {
         disconnect = `${result.error?.code}: ${result.error?.message}`;
-        const replacement = await racePromiseWithAbortSignal(
-          transport.getCurrentNode(node.nodeId, {
-            afterConnId: node.connId,
-            signal,
-            assertCurrent,
-          }),
+        const replacement = await withNodeWorkerReconnectWindow({
           signal,
-        );
+          deadlineAtMs,
+          onDisconnect: options.onDisconnect,
+          wait: (reconnectSignal) =>
+            transport.getCurrentNode(node.nodeId, {
+              afterConnId: node.connId,
+              signal: reconnectSignal,
+              assertCurrent,
+            }),
+        });
         assertCurrent();
         if (
           !replacement ||
